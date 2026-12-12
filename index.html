@@ -108,26 +108,39 @@ body.playing #joyZone,body.playing #joy,body.playing .tb,body.playing #hud{visib
 <div class="ov" id="pause"><div class="card"><h2>Pausa</h2><button class="btn" id="resB">Continua</button><button class="btn alt" id="quitB">Menu</button><br><button class="btn alt" id="qualB" style="font-size:18px">Grafica</button></div></div>
 <div class="ov" id="end"><div class="card"><h2 id="endT">Livello completato!</h2><div class="stats" id="endS"></div><button class="btn" id="nextB">Avanti</button><button class="btn alt" id="menuB">Menu</button></div></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<div id="err" style="display:none;position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#300a;color:#fff;font:14px/1.35 system-ui,sans-serif;padding:10px 12px;border-radius:10px;border:2px solid #f66"></div>
+<script>
+// Shows what went wrong instead of a frozen screen, with a button that restarts in safe mode.
+window.ottoErr=function(m){var e=document.getElementById('err');if(!e||e.dataset.on)return;if(/THREE/.test(String(m)))m='la libreria 3D non si \u00e8 scaricata: controlla la connessione e riapri il gioco';e.dataset.on=1;e.style.display='block';
+ e.innerHTML='<b>Ops, il gioco ha avuto un problema.</b><br><span style="opacity:.8">'+String(m).replace(/[<&]/g,'')+'</span><br><button style="margin-top:8px;font:600 16px system-ui;padding:8px 14px;border-radius:8px;border:0;background:#ffc23a">Riprova in modalit\u00e0 semplice</button>';
+ e.querySelector('button').onclick=function(){try{localStorage.setItem('otto-safe','1');localStorage.setItem('otto-q','0')}catch(x){}location.reload()}};
+window.addEventListener('error',function(ev){window.ottoErr((ev.message||'errore')+(ev.filename?' ('+ev.filename.split('/').pop()+':'+ev.lineno+')':''))});
+window.addEventListener('unhandledrejection',function(ev){window.ottoErr(ev.reason&&ev.reason.message||ev.reason)});
+</script>
+<script src="lib/three.min.js"></script>
+<script src="lib/CopyShader.js"></script>
+<script src="lib/LuminosityHighPassShader.js"></script>
+<script src="lib/EffectComposer.js"></script>
+<script src="lib/RenderPass.js"></script>
+<script src="lib/ShaderPass.js"></script>
+<script src="lib/UnrealBloomPass.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
 const touch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window);
 if(touch)document.body.classList.add('touch');
 const LOW=touch;
+// iPhone/iPad (also iPadOS that reports itself as a Mac)
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let SAFE=false;try{SAFE=localStorage.getItem('otto-safe')==='1'}catch(e){}
+if(typeof THREE==='undefined')throw new Error('libreria 3D non caricata: controlla la connessione e riapri');
 
 /* ================= renderer ================= */
 const renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:true,powerPreference:'high-performance'});
 /* quality tiers: 3 full, 2 phone, 1 no post-processing, 0 also no shadows/mist and lower resolution.
    The game drops a tier by itself when it runs slowly and remembers it on this device. */
 const QN=['Bassa','Media','Alta','Massima'];
-let qual=(()=>{try{const v=localStorage.getItem('otto-q');if(v!==null)return Math.max(0,Math.min(3,+v))}catch(e){}return LOW?2:3})();
+let qual=(()=>{try{const v=localStorage.getItem('otto-q');if(v!==null)return Math.max(0,Math.min(3,+v))}catch(e){}return SAFE?0:LOW?2:3})();
 function pixRatio(){return Math.min(devicePixelRatio,[.75,1,1.5,2][qual])}
 renderer.setPixelRatio(pixRatio());
 renderer.outputEncoding=THREE.sRGBEncoding;
@@ -141,9 +154,9 @@ const GradeShader={uniforms:{tDiffuse:{value:null},vig:{value:.38},sat:{value:1.
  fragmentShader:'uniform sampler2D tDiffuse;uniform float vig,sat,con;uniform vec3 tint;varying vec2 vUv;void main(){vec4 c=texture2D(tDiffuse,vUv);float l=dot(c.rgb,vec3(.299,.587,.114));c.rgb=mix(vec3(l),c.rgb,sat)*tint;c.rgb=(c.rgb-.5)*con+.5;float d=distance(vUv,vec2(.5));c.rgb*=1.-vig*smoothstep(.3,.9,d);gl_FragColor=vec4(clamp(c.rgb,0.,1.),1.);}'};
 let composer=null,bloom=null,grade=null;
 try{
- if(THREE.EffectComposer&&THREE.UnrealBloomPass){
+ if(!SAFE&&THREE.EffectComposer&&THREE.UnrealBloomPass){
   const sz=renderer.getDrawingBufferSize(new THREE.Vector2());
-  const RT=renderer.capabilities.isWebGL2&&THREE.WebGLMultisampleRenderTarget?THREE.WebGLMultisampleRenderTarget:THREE.WebGLRenderTarget;
+  const RT=!IOS&&renderer.capabilities.isWebGL2&&THREE.WebGLMultisampleRenderTarget?THREE.WebGLMultisampleRenderTarget:THREE.WebGLRenderTarget;
   const rt=new RT(sz.x,sz.y,{format:THREE.RGBAFormat});rt.texture.encoding=THREE.sRGBEncoding;if('samples' in rt)rt.samples=LOW?2:4;
   composer=new THREE.EffectComposer(renderer,rt);
   composer.addPass(new THREE.RenderPass(scene,camera));
@@ -622,7 +635,7 @@ function buildLevel(n){
  sky=makeSky();world.add(sky);
  // image-based lighting: the sky (plus a bright sun) lights and reflects on every material
  {const es=new THREE.Scene();es.add(makeSky());const sd=sunDir();const sm=new THREE.Mesh(new THREE.SphereGeometry(18,16,8),new THREE.MeshBasicMaterial({color:col(theme.sun).multiplyScalar(theme.kind==='ruins'?2:6)}));sm.position.copy(sd).multiplyScalar(200);es.add(sm);
-  if(envRT)envRT.dispose();envRT=pmrem.fromScene(es,.04,.1,1000);scene.environment=envRT.texture}
+  if(!SAFE)try{if(envRT)envRT.dispose();envRT=pmrem.fromScene(es,.04,.1,1000);scene.environment=envRT.texture}catch(e){scene.environment=null;hemi.intensity=theme.hemiI}}
  if(grade){grade.uniforms.tint.value.set(...(theme.grade?theme.grade:theme.kind==='ruins'?[.9,.96,1.12]:theme.kind==='chase'?[1.08,.98,.9]:theme.kind==='bridge'?[1.05,1,.94]:[1,1.03,.97]));grade.uniforms.sat.value=theme.kind==='ruins'||theme.kind==='cave'?1.0:1.14}
  sunGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:TX.glow,color:theme.kind==='ruins'?0xdde6ff:0xfff2c0,transparent:true,depthWrite:false,fog:false,blending:THREE.AdditiveBlending}));
  sunGlow.scale.set(theme.kind==='ruins'?40:70,theme.kind==='ruins'?40:70,1);sunGlow.visible=!theme.noSun;world.add(sunGlow);
@@ -764,7 +777,7 @@ function fade(f){const el=$('flash');el.style.opacity=1;setTimeout(()=>{f();el.s
 function startLevel(n){perf.skip=1.5;
  audio();
  fade(()=>{
-  buildLevel(n);
+  try{buildLevel(n)}catch(e){window.ottoErr('livello '+(n+1)+': '+e.message);return}
   P.spawn.set(0,0,3);P.lives=3;P.berries=0;P.nextLife=100;P.won=0;resetPlayer();
   camPos.set(0,4,10);camY=0;
   show('menu',false);show('end',false);show('pause',false);
@@ -1040,7 +1053,9 @@ function updateCamera(dt){
 
 /* ================= loop ================= */
 let last=performance.now();
-function frame(now){
+let frameErr=0;
+function frame(now){requestAnimationFrame(frame);try{frameBody(now)}catch(e){if(!frameErr++)window.ottoErr(e.message)}}
+function frameBody(now){
  const raw=(now-last)/1000,dt=Math.min(1/30,raw);last=now;watchPerf(raw);
  const inp=readInput();
  if(inp.start){if(state==='play')pause(true);else if(state==='pause')pause(false);else if(state==='menu')startLevel(save.unlocked-1)}
@@ -1054,10 +1069,13 @@ function frame(now){
   if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').classList.remove('on')}
  }
  if(composer&&qual>1){try{composer.render()}catch(e){composer=null}}else renderer.render(scene,camera);
- requestAnimationFrame(frame);
 }
-renderMenu();buildLevel(0);P.spawn.set(0,0,3);resetPlayer();P.inv=0;
+renderMenu();
+try{buildLevel(0)}catch(e){window.ottoErr('avvio: '+e.message)}
+P.spawn.set(0,0,3);resetPlayer();P.inv=0;
 requestAnimationFrame(frame);
+// a lost graphics context (iPhone memory) is reported instead of freezing silently
+renderer.domElement.addEventListener('webglcontextlost',function(ev){ev.preventDefault();window.ottoErr('la grafica si \u00e8 fermata (memoria del telefono)')});
 }
 </script>
 </body>

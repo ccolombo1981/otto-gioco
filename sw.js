@@ -1,8 +1,10 @@
 // Offline cache for "Otto e l'isola delle bacche".
-// The game's own files are cached at install; the 3D library and the fonts
-// (loaded from cdnjs and Google Fonts) are cached the first time they are used.
-const CACHE = 'otto-v4';
-const CORE = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+// The game and its 3D library are cached at install; the fonts (Google Fonts)
+// are cached the first time they are used.
+const CACHE = 'otto-v5';
+const CORE = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
+  'lib/three.min.js', 'lib/CopyShader.js', 'lib/LuminosityHighPassShader.js', 'lib/EffectComposer.js',
+  'lib/RenderPass.js', 'lib/ShaderPass.js', 'lib/UnrealBloomPass.js'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
