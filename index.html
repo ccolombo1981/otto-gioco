@@ -105,7 +105,7 @@ body.playing #joyZone,body.playing #joy,body.playing .tb,body.playing #hud{visib
   </div>
 </div>
 
-<div class="ov" id="pause"><div class="card"><h2>Pausa</h2><button class="btn" id="resB">Continua</button><button class="btn alt" id="quitB">Menu</button></div></div>
+<div class="ov" id="pause"><div class="card"><h2>Pausa</h2><button class="btn" id="resB">Continua</button><button class="btn alt" id="quitB">Menu</button><br><button class="btn alt" id="qualB" style="font-size:18px">Grafica</button></div></div>
 <div class="ov" id="end"><div class="card"><h2 id="endT">Livello completato!</h2><div class="stats" id="endS"></div><button class="btn" id="nextB">Avanti</button><button class="btn alt" id="menuB">Menu</button></div></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -124,7 +124,12 @@ const LOW=touch;
 
 /* ================= renderer ================= */
 const renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:true,powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio,LOW?1.5:2));
+/* quality tiers: 3 full, 2 phone, 1 no post-processing, 0 also no shadows/mist and lower resolution.
+   The game drops a tier by itself when it runs slowly and remembers it on this device. */
+const QN=['Bassa','Media','Alta','Massima'];
+let qual=(()=>{try{const v=localStorage.getItem('otto-q');if(v!==null)return Math.max(0,Math.min(3,+v))}catch(e){}return LOW?2:3})();
+function pixRatio(){return Math.min(devicePixelRatio,[.75,1,1.5,2][qual])}
+renderer.setPixelRatio(pixRatio());
 renderer.outputEncoding=THREE.sRGBEncoding;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -146,12 +151,28 @@ try{
   grade=new THREE.ShaderPass(GradeShader);composer.addPass(grade);
  }
 }catch(e){composer=null}
-function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.fov=w<h?74:56;camera.updateProjectionMatrix();if(composer){composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(w,h);if(LOW)bloom.setSize(w/2,h/2)}}
+function resize(){const w=innerWidth,h=innerHeight;renderer.setPixelRatio(pixRatio());renderer.setSize(w,h);camera.aspect=w/h;camera.fov=w<h?74:56;camera.updateProjectionMatrix();if(composer){composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(w,h);if(LOW)bloom.setSize(w/2,h/2)}}
 addEventListener('resize',resize);resize();
+let mists=[];
+function applyQual(){
+ renderer.setPixelRatio(pixRatio());resize();
+ sun.castShadow=qual>0;
+ for(const m of mists)m.visible=qual>1;for(const m of shafts)m.visible=qual>1;
+ const b=document.getElementById('qualB');if(b)b.textContent='Grafica: '+QN[qual];
+ try{localStorage.setItem('otto-q',qual)}catch(e){}
+}
+// frame-time watchdog: average over 2 s of play, ignoring hitches from loading or tab switches
+const perf={t:0,n:0,skip:1.5};
+function watchPerf(raw){
+ if(state!=='play'||raw>.25){perf.t=perf.n=0;return}
+ if(perf.skip>0){perf.skip-=raw;return}
+ perf.t+=raw;perf.n++;
+ if(perf.t>=2){const fps=perf.n/perf.t;perf.t=perf.n=0;if(fps<42&&qual>0){qual--;applyQual();perf.skip=1}}
+}
 const hemi=new THREE.HemisphereLight(0xffffff,0x444444,.6);scene.add(hemi);
 const pmrem=new THREE.PMREMGenerator(renderer);let envRT=null;
 const sun=new THREE.DirectionalLight(0xffffff,1.5);sun.castShadow=true;
-sun.shadow.mapSize.set(LOW?1024:2048,LOW?1024:2048);
+sun.shadow.mapSize.set(LOW?1024:2048,LOW?1024:2048);sun.castShadow=qual>0;
 Object.assign(sun.shadow.camera,{left:-15,right:15,top:15,bottom:-15,near:1,far:70});
 sun.shadow.bias=-.0006;sun.shadow.normalBias=.03;
 scene.add(sun);scene.add(sun.target);
@@ -219,6 +240,24 @@ try{muted=localStorage.getItem('otto-mute')==='1'}catch(e){}
 function audio(){
  if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)();sfxGain=ac.createGain();sfxGain.connect(ac.destination);musGain=ac.createGain();musGain.gain.value=.2;musGain.connect(ac.destination);const n=ac.sampleRate;noiseBuf=ac.createBuffer(1,n,n);const a=noiseBuf.getChannelData(0);for(let i=0;i<n;i++)a[i]=Math.random()*2-1;applyMute()}catch(e){ac=null}}
  if(ac&&ac.state==='suspended')ac.resume();
+ unlockSpeech();
+}
+/* "Cappuccio briosce!" spoken with the device's Italian voice, then a short whistle */
+let itVoice=null;
+function pickVoice(){try{const v=speechSynthesis.getVoices();itVoice=v.find(x=>/^it/i.test(x.lang)&&/female|alice|elsa|google/i.test(x.name))||v.find(x=>/^it/i.test(x.lang))||null}catch(e){}}
+if(window.speechSynthesis){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+let speechReady=false;
+function unlockSpeech(){if(speechReady||!window.speechSynthesis)return;speechReady=true;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}}
+function whistle(){if(!ac)return;const t=ac.currentTime+.02,o=ac.createOscillator(),g=ac.createGain();o.type='sine';
+ o.frequency.setValueAtTime(1300,t);o.frequency.exponentialRampToValueAtTime(2700,t+.14);o.frequency.setValueAtTime(1500,t+.2);o.frequency.exponentialRampToValueAtTime(2300,t+.3);o.frequency.exponentialRampToValueAtTime(1200,t+.48);
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.16,t+.03);g.gain.setValueAtTime(.16,t+.13);g.gain.linearRampToValueAtTime(.02,t+.18);g.gain.linearRampToValueAtTime(.16,t+.22);g.gain.exponentialRampToValueAtTime(.001,t+.5);
+ o.connect(g).connect(sfxGain);o.start(t);o.stop(t+.55)}
+function cheer(){
+ say('Cappuccio briosce!',2);
+ if(muted)return;
+ let done=false;const w=()=>{if(!done){done=true;whistle()}};
+ if(!window.speechSynthesis){w();return}
+ try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance('Cappuccio, briosce!');u.lang='it-IT';if(itVoice)u.voice=itVoice;u.pitch=1.5;u.rate=1.05;u.volume=1;u.onend=()=>setTimeout(w,80);u.onerror=w;speechSynthesis.speak(u);setTimeout(w,2600)}catch(e){w()}
 }
 function applyMute(){if(sfxGain){sfxGain.gain.value=muted?0:1;musGain.gain.value=muted?0:.2}$('wave').style.display=muted?'none':''}
 function tone(f1,f2,d,type,vol,delay,dest){if(!ac)return;const t=(delay>10?delay:ac.currentTime+(delay||0)),o=ac.createOscillator(),g=ac.createGain();o.type=type||'square';o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f2),t+d);g.gain.setValueAtTime(vol||.1,t);g.gain.exponentialRampToValueAtTime(.0008,t+d);o.connect(g).connect(dest||sfxGain);o.start(t);o.stop(t+d+.05)}
@@ -548,7 +587,7 @@ function makeSky(){
 function buildLevel(n){
  if(world)scene.remove(world);
  world=new THREE.Group();scene.add(world);
- solids=[];berries=[];enemies=[];checkpoints=[];torches=[];flies=[];shafts=[];goal=null;totalCrates=0;cratesBroken=0;
+ solids=[];berries=[];enemies=[];checkpoints=[];torches=[];flies=[];shafts=[];mists=[];goal=null;totalCrates=0;cratesBroken=0;
  parts.forEach(p=>scene.remove(p.o));parts=[];
  levelIdx=n;theme=THEMES[n];inst={leaf:[],trunk:[],rock:[],block:[],column:[]};
  scene.background=col(theme.skyHor);scene.fog=new THREE.Fog(col(theme.fog),theme.fogN,theme.fogF);
@@ -617,9 +656,9 @@ function buildLevel(n){
  for(const sx of[-1,1])solid(sx*(W/2+.5),40,(z0+z-60)/2,1,80,L,'wall',null);
  // light shafts and low mist
  if(theme.shafts){const sm=new THREE.MeshBasicMaterial({map:TX.shaft,color:col(theme.sun),transparent:true,opacity:.16,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
-  for(let zz=z0-6;zz>z-20;zz-=7+r()*8){const p=new THREE.Mesh(new THREE.PlaneGeometry(2.5+r()*3,22),sm);p.position.set((r()-.5)*12,7,zz);p.rotation.set(0,r()*.6-.3,.42+(r()-.5)*.2);world.add(p);shafts.push(p)}}
+  for(let zz=z0-6;zz>z-20;zz-=7+r()*8){const p=new THREE.Mesh(new THREE.PlaneGeometry(2.5+r()*3,22),sm);p.position.set((r()-.5)*12,7,zz);p.rotation.set(0,r()*.6-.3,.42+(r()-.5)*.2);p.visible=qual>1;world.add(p);shafts.push(p)}}
  {const mm=new THREE.SpriteMaterial({map:TX.glow,color:col(theme.fog),transparent:true,opacity:theme.kind==='ruins'?.18:.13,depthWrite:false});
-  for(let zz=z0;zz>z-20;zz-=5+r()*5){for(const sx of[-1,1]){const s=new THREE.Sprite(mm);s.scale.set(14,3.5,1);s.position.set(sx*(W/2+3+r()*5),(theme.kind==='bridge'?-6:.6)+r(),zz);world.add(s)}}}
+  for(let zz=z0;zz>z-20;zz-=5+r()*5){for(const sx of[-1,1]){const s=new THREE.Sprite(mm);mists.push(s);s.visible=qual>1;s.scale.set(14,3.5,1);s.position.set(sx*(W/2+3+r()*5),(theme.kind==='bridge'?-6:.6)+r(),zz);world.add(s)}}}
  boulder=null;
  if(chase){
   const g=new THREE.IcosahedronGeometry(BR,LOW?3:4),pp=g.attributes.position,v=new THREE.Vector3();
@@ -690,7 +729,7 @@ function renderMenu(){
 $('levels').addEventListener('click',e=>{const b=e.target.closest('.lv');if(b&&!b.disabled)startLevel(+b.dataset.i)});
 function show(id,on){$(id).classList.toggle('on',on)}
 function fade(f){const el=$('flash');el.style.opacity=1;setTimeout(()=>{f();el.style.opacity=0},350)}
-function startLevel(n){
+function startLevel(n){perf.skip=1.5;
  audio();
  fade(()=>{
   buildLevel(n);
@@ -703,12 +742,13 @@ function startLevel(n){
 }
 function toMenu(){fade(()=>{state='menu';musicStop();document.body.classList.remove('playing');show('pause',false);show('end',false);renderMenu();show('menu',true);buildLevel(0);P.spawn.set(0,0,3);resetPlayer();P.inv=0})}
 function pause(on){if(state==='play'&&on){state='pause';show('pause',true);musicStop()}else if(state==='pause'&&!on){state='play';show('pause',false);musicStart(levelIdx)}}
+$('qualB').onclick=()=>{qual=(qual+3)%4;applyQual()};applyQual();
 $('pauseB').onclick=()=>pause(true);$('resB').onclick=()=>pause(false);$('quitB').onclick=toMenu;$('menuB').onclick=toMenu;
 $('nextB').onclick=()=>{if(endNext==='retry')startLevel(levelIdx);else if(endNext==='next')startLevel(levelIdx+1);else toMenu()};
 $('muteB').onclick=()=>{audio();muted=!muted;try{localStorage.setItem('otto-mute',muted?'1':'0')}catch(e){}applyMute()};
 applyMute();
 function finish(){
- state='won';P.won=2;SFX.win();musicStop();
+ state='won';P.won=2;SFX.win();musicStop();setTimeout(cheer,700);
  sparks(P.pos.x,P.pos.y+1,P.pos.z,0xffd060,30,9);
  const all=cratesBroken===totalCrates;
  if(all)save.gems[levelIdx]=1;
@@ -968,7 +1008,7 @@ function updateCamera(dt){
 /* ================= loop ================= */
 let last=performance.now();
 function frame(now){
- const dt=Math.min(1/30,(now-last)/1000);last=now;
+ const raw=(now-last)/1000,dt=Math.min(1/30,raw);last=now;watchPerf(raw);
  const inp=readInput();
  if(inp.start){if(state==='play')pause(true);else if(state==='pause')pause(false);else if(state==='menu')startLevel(save.unlocked-1)}
  if(state!=='pause'){
@@ -980,7 +1020,7 @@ function frame(now){
   updateCamera(dt);
   if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').classList.remove('on')}
  }
- if(composer){try{composer.render()}catch(e){composer=null}}else renderer.render(scene,camera);
+ if(composer&&qual>1){try{composer.render()}catch(e){composer=null}}else renderer.render(scene,camera);
  requestAnimationFrame(frame);
 }
 renderMenu();buildLevel(0);P.spawn.set(0,0,3);resetPlayer();P.inv=0;
