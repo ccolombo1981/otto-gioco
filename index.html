@@ -203,6 +203,8 @@ const TX={
  bark:ctex(128,256,(g,w,h)=>{g.fillStyle='#4d3320';g.fillRect(0,0,w,h);for(let i=0;i<40;i++){g.strokeStyle=R()<.5?'rgba(20,10,4,.6)':'rgba(120,90,60,.35)';g.lineWidth=1+R()*3;g.beginPath();let x=R()*w;g.moveTo(x,0);for(let y=0;y<=h;y+=16){x+=(R()-.5)*4;g.lineTo(x,y)}g.stroke()}}),
  leaf:ctex(128,256,(g,w,h)=>{g.clearRect(0,0,w,h);const gr=g.createLinearGradient(0,h,0,0);gr.addColorStop(0,'#3d7a26');gr.addColorStop(1,'#8fd85a');g.fillStyle=gr;g.beginPath();g.moveTo(w/2,h);g.bezierCurveTo(-10,h*.7,w*.1,h*.15,w/2,0);g.bezierCurveTo(w*.9,h*.15,w+10,h*.7,w/2,h);g.fill();g.strokeStyle='rgba(230,255,190,.7)';g.lineWidth=3;g.beginPath();g.moveTo(w/2,h);g.lineTo(w/2,8);g.stroke();g.lineWidth=1.5;g.strokeStyle='rgba(230,255,190,.4)';for(let y=h-30;y>30;y-=18){g.beginPath();g.moveTo(w/2,y);g.lineTo(w*.15,y-26);g.moveTo(w/2,y);g.lineTo(w*.85,y-26);g.stroke()}}),
  water:ctex(256,256,(g,w,h)=>{g.fillStyle='#ffffff';g.fillRect(0,0,w,h);g.strokeStyle='rgba(120,180,220,.6)';g.lineWidth=2;for(let i=0;i<70;i++){const x=R()*w,y=R()*h,l=10+R()*30;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+l/2,y-3,x+l,y);g.stroke()}}),
+ sand:ctex(256,256,(g,w,h)=>{g.fillStyle='#bf9a62';g.fillRect(0,0,w,h);for(let i=0;i<18;i++){const x=R()*w,y=R()*h,rr=20+R()*50,gr=g.createRadialGradient(x,y,0,x,y,rr);gr.addColorStop(0,R()<.5?'rgba(150,110,60,.25)':'rgba(255,240,200,.3)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,w,h)}g.strokeStyle='rgba(140,100,50,.18)';g.lineWidth=3;for(let y=6;y<h;y+=14){g.beginPath();for(let x=0;x<=w;x+=8)g.lineTo(x,y+Math.sin(x/w*Math.PI*4+y)*3);g.stroke()}speck(g,w,h,2500,['rgba(90,60,30,.35)','rgba(255,255,240,.45)'],.5,1.4)}),
+ snow:ctex(256,256,(g,w,h)=>{g.fillStyle='#e9f0f7';g.fillRect(0,0,w,h);for(let i=0;i<16;i++){const x=R()*w,y=R()*h,rr=20+R()*60,gr=g.createRadialGradient(x,y,0,x,y,rr);gr.addColorStop(0,R()<.6?'rgba(150,175,210,.28)':'rgba(255,255,255,.6)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,w,h)}speck(g,w,h,1500,['rgba(140,165,200,.35)','rgba(255,255,255,.9)'],.5,1.6)}),
  glow:ctex(128,128,(g,w,h)=>{const gr=g.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.25,'rgba(255,255,255,.55)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,w,h)}),
  swirl:ctex(128,128,(g,w,h)=>{g.clearRect(0,0,w,h);for(let i=0;i<6;i++){const gr=g.createLinearGradient(0,0,w,0);gr.addColorStop(0,'rgba(255,255,255,0)');gr.addColorStop(.5,'rgba(255,255,255,.9)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.save();g.translate(i*w/6,0);g.transform(1,0,-.6,1,0,0);g.fillRect(0,0,w/10,h);g.restore()}}),
  fur:ctex(256,256,(g,w,h)=>{g.fillStyle='#808080';g.fillRect(0,0,w,h);g.lineCap='round';for(let i=0;i<5000;i++){const x=R()*w,y=R()*h,l=3+R()*7,a=1.2+R()*.7;g.strokeStyle=R()<.5?'rgba(0,0,0,.35)':'rgba(255,255,255,.35)';g.lineWidth=1+R();g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l);g.stroke()}}),
@@ -217,7 +219,7 @@ function normalOf(tex,str){
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const nx=-(L(x+1,y)-L(x-1,y))*str,ny=(L(x,y+1)-L(x,y-1))*str,l=Math.hypot(nx,ny,1),i=(y*w+x)*4;o.data[i]=(nx/l*.5+.5)*255;o.data[i+1]=(ny/l*.5+.5)*255;o.data[i+2]=(1/l*.5+.5)*255;o.data[i+3]=255}
  g.putImageData(o,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=aniso;return t;
 }
-const NM={};for(const[k,s]of[['dirt',5],['grass',3],['rock',6],['planks',5],['stone',6],['bark',6],['fur',2.5],['water',2]])NM[k]=normalOf(TX[k],s);
+const NM={};for(const[k,s]of[['dirt',5],['grass',3],['rock',6],['planks',5],['stone',6],['bark',6],['fur',2.5],['water',2],['sand',3],['snow',2.5]])NM[k]=normalOf(TX[k],s);
 TX.fur.repeat.set(3,3);NM.fur.repeat.set(3,3);TX.strands.repeat.set(5,5);
 function crateTex(inner){return ctex(256,256,(g,w,h)=>{
  g.fillStyle='#5e3414';g.fillRect(0,0,w,h);
@@ -306,10 +308,13 @@ function rumbleStop(){if(rumble){try{rumble.s.stop()}catch(e){}rumble=null}}
 
 /* ================= themes & save ================= */
 const THEMES=[
- {kind:'jungle',name:'Sentiero della giungla',card:'linear-gradient(160deg,#4caf3c,#1e5e2a)',skyTop:0x2a86d6,skyHor:0xcbe9d2,fog:0x9fcdb0,fogN:16,fogF:70,sun:0xfff0d6,sunI:1.7,hemiS:0xcfeaff,hemiG:0x3a4a22,hemiI:.65,exp:1.05,bpm:118,root:110,path:'dirt',side:'rock',top:'grass',terr:'grass',slope:.14,amp:2.2,tint:1,shafts:true},
- {kind:'bridge',name:'Il ponte sul fiume',card:'linear-gradient(160deg,#ffb35c,#b8502a)',skyTop:0x3a68c0,skyHor:0xffcf8c,fog:0xf0c08a,fogN:24,fogF:100,sun:0xffd3a0,sunI:1.8,hemiS:0xffe6c8,hemiG:0x4a3a2a,hemiI:.6,exp:1.0,bpm:126,root:98,path:'planks',side:'rock',top:'grass'},
- {kind:'chase',name:'La fuga dal masso',card:'linear-gradient(160deg,#e8743a,#6a2a14)',skyTop:0x4a6fb5,skyHor:0xffb47a,fog:0xe2a27a,fogN:18,fogF:80,sun:0xffc890,sunI:2.0,hemiS:0xffe0c0,hemiG:0x5a3020,hemiI:.6,exp:1.0,bpm:146,root:98,path:'dirt',side:'rock',top:'rock',terr:'rock',slope:.75,amp:3,tint:1,shafts:true},
- {kind:'ruins',name:'Rovine al chiaro di luna',card:'linear-gradient(160deg,#4b5fa8,#151b3d)',skyTop:0x050a1e,skyHor:0x2b3c6e,fog:0x1b284e,fogN:10,fogF:55,sun:0xa8bcff,sunI:.9,hemiS:0x6a7ab8,hemiG:0x141824,hemiI:.55,exp:1.3,bpm:102,root:87.3,path:'stone',side:'stone',top:'stone',terr:'grass',slope:.1,amp:1.6,tint:.5},
+ {kind:'jungle',name:'Sentiero della giungla',card:'linear-gradient(160deg,#4caf3c,#1e5e2a)',skyTop:0x2a86d6,skyHor:0xcbe9d2,fog:0x9fcdb0,fogN:16,fogF:70,sun:0xfff0d6,sunI:1.7,hemiS:0xcfeaff,hemiG:0x3a4a22,hemiI:.65,exp:1.05,bpm:118,root:110,path:'dirt',side:'rock',top:'grass',terr:'grass',slope:.14,amp:2.2,tint:1,shafts:true,diff:0},
+ {kind:'bridge',name:'Il ponte sul fiume',card:'linear-gradient(160deg,#ffb35c,#b8502a)',skyTop:0x3a68c0,skyHor:0xffcf8c,fog:0xf0c08a,fogN:24,fogF:100,sun:0xffd3a0,sunI:1.8,hemiS:0xffe6c8,hemiG:0x4a3a2a,hemiI:.6,exp:1.0,bpm:126,root:98,path:'planks',side:'rock',top:'grass',diff:1},
+ {kind:'chase',name:'La fuga dal masso',card:'linear-gradient(160deg,#e8743a,#6a2a14)',skyTop:0x4a6fb5,skyHor:0xffb47a,fog:0xe2a27a,fogN:30,fogF:95,sun:0xffc890,sunI:2.0,hemiS:0xffe0c0,hemiG:0x5a3020,hemiI:.6,exp:1.0,bpm:146,root:98,path:'dirt',side:'rock',top:'rock',terr:'rock',slope:.75,amp:3,tint:1,shafts:true,diff:1},
+ {kind:'ruins',name:'Rovine al chiaro di luna',card:'linear-gradient(160deg,#4b5fa8,#151b3d)',skyTop:0x050a1e,skyHor:0x2b3c6e,fog:0x1b284e,fogN:10,fogF:55,sun:0xa8bcff,sunI:.9,hemiS:0x6a7ab8,hemiG:0x141824,hemiI:.55,exp:1.3,bpm:102,root:87.3,path:'stone',side:'stone',top:'stone',terr:'grass',slope:.1,amp:1.6,tint:.5,diff:3},
+ {kind:'beach',name:'La spiaggia dei granchi',card:'linear-gradient(160deg,#3fd0d8,#e8c070)',skyTop:0x1f7fe0,skyHor:0xbfeaf5,fog:0xbfe4ee,fogN:24,fogF:100,sun:0xfff0d8,sunI:1.35,hemiS:0xcfeaff,hemiG:0x6a5a40,hemiI:.5,exp:.8,bpm:122,root:116.5,path:'sand',side:'sand',top:'sand',terr:'sand',curb:'sand',slope:-.3,amp:1.2,tint:.85,diff:2,wy:-1.4,water:0x1fa6b8,grade:[1.02,1.02,.98]},
+ {kind:'cave',name:'La grotta dei cristalli',card:'linear-gradient(160deg,#9a5cff,#1a0f3a)',skyTop:0x05030c,skyHor:0x160c2a,fog:0x1a0f33,fogN:8,fogF:48,sun:0x9a8cff,sunI:.55,hemiS:0x5a4a9a,hemiG:0x0a0814,hemiI:.6,exp:1.35,bpm:108,root:92.5,path:'stone',side:'rock',top:'rock',terr:'rock',curb:'rock',slope:1.3,amp:4,tint:.55,diff:3,water:0x0a0618,grade:[.95,.92,1.12],noSun:true},
+ {kind:'chase',snow:true,name:'La valanga di neve',card:'linear-gradient(160deg,#dff3ff,#4a7ab8)',skyTop:0x3a78c8,skyHor:0xdcecf8,fog:0xdce8f2,fogN:30,fogF:95,sun:0xfff6ea,sunI:1.5,hemiS:0xe0f0ff,hemiG:0x4a5a70,hemiI:.6,exp:.78,bpm:152,root:103.8,path:'snow',side:'rock',top:'snow',terr:'snow',curb:'snow',slope:.75,amp:3,tint:.9,diff:2,water:0x0e1c30,grade:[.96,1,1.06]},
 ];
 let save={unlocked:1,gems:[],best:[]};
 try{const s=JSON.parse(localStorage.getItem('otto-save'));if(s&&s.gems)save=s}catch(e){}
@@ -399,7 +404,7 @@ function makePlant(){
 let world=null,solids=[],berries=[],enemies=[],parts=[],checkpoints=[],goal=null,torches=[],flies=[],theme=THEMES[0],levelIdx=0;
 let totalCrates=0,cratesBroken=0,waterTex=null,waterNM=null,sky=null,sunGlow=null,shafts=[],boulder=null;
 const BR=2.5;
-function sunDir(){const k=theme.kind;return(k==='ruins'?new THREE.Vector3(-.3,.35,-1):k==='chase'?new THREE.Vector3(.3,.22,1):new THREE.Vector3(.35,.32,-1)).normalize()}
+function sunDir(){const k=theme.kind;return(k==='ruins'||k==='cave'?new THREE.Vector3(-.3,.35,-1):k==='chase'?new THREE.Vector3(.3,.22,1):new THREE.Vector3(.35,.32,-1)).normalize()}
 const W=6;
 const otto=makeOtto();scene.add(otto.root);
 const glowMat=c=>new THREE.SpriteMaterial({map:TX.glow,color:c,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
@@ -451,7 +456,7 @@ function berry(x,y,z){
  g.position.set(x,y,z);world.add(g);berries.push({mesh:g,x,y,z,taken:0});
 }
 function enemy(kind,x,y,z,range,speed){
- const mesh=kind==='crab'?makeCrab(theme.kind==='ruins'?0x5a3ab0:0xe8462e):kind==='bee'?makeBee():makePlant();
+ const mesh=kind==='crab'?makeCrab(theme.kind==='ruins'||theme.kind==='cave'?0x5a3ab0:0xe8462e):kind==='bee'?makeBee():makePlant();
  mesh.position.set(x,y,z);world.add(mesh);
  enemies.push({kind,mesh,bx:x,by:y,z,x,y,range,speed,ph:Math.random()*6,alive:true,fly:null});
 }
@@ -477,12 +482,20 @@ const trunkGeo=new THREE.CylinderGeometry(.65,1,1,8);trunkGeo.translate(0,.5,0);
 const rockGeo=new THREE.IcosahedronGeometry(1,0);
 const colGeo=new THREE.CylinderGeometry(.5,.55,1,12);colGeo.translate(0,.5,0);
 const blockGeo=new THREE.BoxGeometry(1,1,1);blockGeo.translate(0,.5,0);
+const coneGeo=new THREE.ConeGeometry(1,1,9);coneGeo.translate(0,.5,0);
+const crysGeo=new THREE.OctahedronGeometry(1,0);crysGeo.scale(.35,1,.35);crysGeo.translate(0,.8,0);
 const decoMats={
  leaf:new THREE.MeshStandardMaterial({map:TX.leaf,alphaTest:.5,side:THREE.DoubleSide,roughness:.7}),
  trunk:new THREE.MeshStandardMaterial({map:TX.bark,normalMap:NM.bark,roughness:.95}),
  rock:new THREE.MeshStandardMaterial({color:0xffffff,roughness:.95,flatShading:true,map:rep(TX.rock,1,1),normalMap:NM.rock}),
  stone:new THREE.MeshStandardMaterial({map:TX.stone,normalMap:NM.stone,roughness:.9}),
+ cone:new THREE.MeshStandardMaterial({roughness:.9,flatShading:true}),
+ crysA:new THREE.MeshStandardMaterial({color:0x2a9ad0,emissive:0x0f8ab8,emissiveIntensity:.9,roughness:.1,metalness:.2,flatShading:true,transparent:true,opacity:.9}),
+ crysB:new THREE.MeshStandardMaterial({color:0xa040d0,emissive:0x8a20c8,emissiveIntensity:.9,roughness:.1,metalness:.2,flatShading:true,transparent:true,opacity:.9}),
 };
+function pine(x,y,z,r){const s=.8+r()*.7;pushI(inst.trunk,x,y-.2,z,0,0,.22*s,1.4*s,.22*s,col(0x7a6a5a));
+ for(let i=0;i<3;i++){const w=(2-i*.5)*s,yy=y+(1+i*1.25)*s;pushI(inst.cone,x,yy,z,0,r()*6,w,1.9*s,w,gcol(r));pushI(inst.cone,x,yy+1.05*s,z,0,r()*6,w*.45,.8*s,w*.45,col(0xf4f8ff))}}
+function crystals(x,y,z,s,r){const L=r()<.5?inst.crysA:inst.crysB,n=3+Math.floor(r()*3);for(let i=0;i<n;i++)pushI(L,x+(r()-.5)*.6*s,y-.2,z+(r()-.5)*.6*s,(r()-.5)*1.1,r()*6,s*(.6+r()*.5),s*(.8+r()*1.2),s*(.6+r()*.5))}
 function pushI(list,x,y,z,rx,ry,sx,sy,sz,c){D.position.set(x,y,z);D.rotation.set(rx,ry,0,'YXZ');D.scale.set(sx,sy,sz);D.updateMatrix();list.push([D.matrix.clone(),c])}
 function flushI(list,geo,m,cast){
  if(!list.length)return;const im=new THREE.InstancedMesh(geo,m,list.length);
@@ -492,7 +505,8 @@ function flushI(list,geo,m,cast){
 }
 const greens=[0x4f9a33,0x3d8a2c,0x67b43e,0x2f7a2a,0x7cc24a].map(col),greensN=[0x2e5a4a,0x24504a,0x3a6a50].map(col);
 const greensD=[0x8a8a3a,0x6f7a34,0xa08a48,0x5f6a2c].map(col);
-function gcol(r){const g=(theme.kind==='ruins'?greensN:theme.kind==='chase'?greensD:greens);return g[Math.floor(r()*g.length)]}
+const greensP=[0x1f4a2e,0x2a5a38,0x18402a].map(col);
+function gcol(r){const g=(theme.kind==='ruins'||theme.kind==='cave'?greensN:theme.snow?greensP:theme.kind==='chase'?greensD:greens);return g[Math.floor(r()*g.length)]}
 function fern(x,y,z,s,r){const n=6+Math.floor(r()*3);for(let i=0;i<n;i++)pushI(inst.leaf,x,y,z,.7+r()*.6,i/n*6.28+r()*.5,s*.42,s*(.8+r()*.4),1,gcol(r))}
 function crown(x,y,z,s,r){for(let i=0;i<10;i++)pushI(inst.leaf,x,y,z,1.15+r()*.7,i/10*6.28+r()*.4,s*1.3,s*(3+r()*1.6),1,gcol(r))}
 function tuft(x,y,z,r){for(let i=0;i<3;i++)pushI(inst.leaf,x,y,z,.15+r()*.4,r()*6.28,.13,.3+r()*.3,1,gcol(r))}
@@ -517,12 +531,12 @@ function terrain(sx,z0,z1,top){
  for(let i=0;i<pos.count;i++){
   const px=pos.getX(i),lx=sx>0?px+w/2:w/2-px,wx=sx*(W/2+CURB+lx),wz=pos.getZ(i)+cz;
   pos.setX(i,wx);pos.setZ(i,wz);pos.setY(i,terrH(wx,wz,top));
-  const s=(.7+fbm(wx*3,wz*3)*.5)*tint;const warm=theme.kind==='chase'?1.08:1;cols.push(s*warm,s,s*(theme.kind==='ruins'?1.15:1));
+  const s=(.7+fbm(wx*3,wz*3)*.5)*tint;const warm=theme.kind==='chase'&&!theme.snow?1.08:1;cols.push(s*warm,s,s*(theme.kind==='ruins'?1.15:1));
  }
  g.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));g.computeVertexNormals();
  const m=new THREE.Mesh(g,terrMat(d));m.receiveShadow=true;world.add(m);
 }
-function rockI(x,y,z,s,r){const c=theme.kind==='ruins'?0x6a6a78:[0x8a8070,0x766c5c,0x9a9080][Math.floor(r()*3)];pushI(inst.rock,x,y,z,r()*3,r()*6,s*(1+r()*.5),s*(.6+r()*.5),s*(1+r()*.5),col(c))}
+function rockI(x,y,z,s,r){const c=theme.kind==='ruins'?0x6a6a78:theme.kind==='cave'?0x5a5068:theme.snow?0x8a909a:theme.kind==='beach'?0xb0a088:[0x8a8070,0x766c5c,0x9a9080][Math.floor(r()*3)];pushI(inst.rock,x,y,z,r()*3,r()*6,s*(1+r()*.5),s*(.6+r()*.5),s*(1+r()*.5),col(c))}
 
 function sides(z0,z1,y,r,isGap){
  const d=z0-z1,cz=(z0+z1)/2,k=theme.kind;
@@ -540,13 +554,24 @@ function sides(z0,z1,y,r,isGap){
  }
  const top=y+.45,TH=(x,z)=>terrH(x,z,top);
  for(const sx of[-1,1]){
-  const m=slab(CURB,top+16,d,theme.terr==='rock'?'rock':theme.top==='stone'?'stone':'grass',theme.side,[1,d/3],[d/3,(top+16)/3]);m.position.set(sx*(W/2+CURB/2),top-(top+16)/2,cz);world.add(m);
+  const m=slab(CURB,top+16,d,theme.curb||(theme.terr==='rock'?'rock':theme.top==='stone'?'stone':'grass'),theme.side,[1,d/3],[d/3,(top+16)/3]);m.position.set(sx*(W/2+CURB/2),top-(top+16)/2,cz);world.add(m);
   terrain(sx,z0,z1,top);
   if(k==='jungle'){
    for(let z=z0-.3;z>z1;z-=.55+r()*.4)if(!isGap)tuft(sx*(W/2-.05-r()*.15),y,z,r);
    for(let z=z0-r();z>z1;z-=.8+r()*1){const x=sx*(W/2+.4+r()*4);fern(x,TH(x,z),z,1+r()*.9,r);if(r()<.25)rockI(x,TH(x,z),z+.5,.35+r()*.3,r)}
    for(let z=z0-r();z>z1;z-=.5+r()*.5){const x=sx*(W/2+1+r()*14);tuft(x,TH(x,z),z,r)}
    for(let z=z0-r()*2;z>z1;z-=1.6+r()*1.8){const x=sx*(W/2+2.2+r()*13);treeI(x,TH(x,z),z,r,r()<.6)}
+  }else if(k==='chase'&&theme.snow){
+   for(let z=z0-r();z>z1;z-=1.6+r()*2){const x=sx*(W/2+.6+r()*6);rockI(x,TH(x,z)-.3,z,.4+r()*1,r)}
+   for(let z=z0-r()*2;z>z1;z-=1.8+r()*2){const x=sx*(W/2+5+r()*12);pine(x,TH(x,z),z,r)}
+  }else if(k==='beach'){
+   for(let z=z0-r()*3;z>z1;z-=4+r()*5){const x=sx*(W/2+1.5+r()*5);const hh=TH(x,z);if(hh>-1)treeI(x,hh,z,r,false)}
+   for(let z=z0-r();z>z1;z-=1.4+r()*1.6){const x=sx*(W/2+.5+r()*4);rockI(x,TH(x,z)-.15,z,.25+r()*.5,r);if(r()<.5)fern(x+sx*.8,TH(x+sx*.8,z),z,.7,r)}
+  }else if(k==='cave'){
+   for(let z=z0-r();z>z1;z-=1+r()*1.4){const x=sx*(W/2+.6+r()*3);crystals(x,TH(x,z),z,.3+r()*.5,r)}
+   for(let z=z0-r()*2;z>z1;z-=2+r()*2.5){const x=sx*(W/2+4+r()*6);crystals(x,TH(x,z),z,.9+r()*1.1,r)}
+   for(let z=z0-r();z>z1;z-=1.5+r()*1.5){const x=sx*(W/2+.8+r()*5);rockI(x,TH(x,z)-.2,z,.4+r()*1,r)}
+   if(!isGap)for(let z=z0-3;z>z1+1;z-=12)torch(sx*(W/2+.45),top,z);
   }else if(k==='chase'){
    for(let z=z0-r();z>z1;z-=1.2+r()*1.6){const x=sx*(W/2+.6+r()*6);rockI(x,TH(x,z)-.2,z,.4+r()*1.1,r)}
    for(let z=z0-r();z>z1;z-=1.4+r()*1.5){const x=sx*(W/2+.5+r()*3);fern(x,TH(x,z),z,.8+r()*.6,r)}
@@ -589,7 +614,7 @@ function buildLevel(n){
  world=new THREE.Group();scene.add(world);
  solids=[];berries=[];enemies=[];checkpoints=[];torches=[];flies=[];shafts=[];mists=[];goal=null;totalCrates=0;cratesBroken=0;
  parts.forEach(p=>scene.remove(p.o));parts=[];
- levelIdx=n;theme=THEMES[n];inst={leaf:[],trunk:[],rock:[],block:[],column:[]};
+ levelIdx=n;theme=THEMES[n];inst={leaf:[],trunk:[],rock:[],block:[],column:[],cone:[],crysA:[],crysB:[]};
  scene.background=col(theme.skyHor);scene.fog=new THREE.Fog(col(theme.fog),theme.fogN,theme.fogF);
  renderer.toneMappingExposure=theme.exp;
  hemi.color=col(theme.hemiS);hemi.groundColor=col(theme.hemiG);hemi.intensity=theme.hemiI*.45;
@@ -598,16 +623,16 @@ function buildLevel(n){
  // image-based lighting: the sky (plus a bright sun) lights and reflects on every material
  {const es=new THREE.Scene();es.add(makeSky());const sd=sunDir();const sm=new THREE.Mesh(new THREE.SphereGeometry(18,16,8),new THREE.MeshBasicMaterial({color:col(theme.sun).multiplyScalar(theme.kind==='ruins'?2:6)}));sm.position.copy(sd).multiplyScalar(200);es.add(sm);
   if(envRT)envRT.dispose();envRT=pmrem.fromScene(es,.04,.1,1000);scene.environment=envRT.texture}
- if(grade){grade.uniforms.tint.value.set(...(theme.kind==='ruins'?[.9,.96,1.12]:theme.kind==='chase'?[1.08,.98,.9]:theme.kind==='bridge'?[1.05,1,.94]:[1,1.03,.97]));grade.uniforms.sat.value=theme.kind==='ruins'?1.0:1.14}
+ if(grade){grade.uniforms.tint.value.set(...(theme.grade?theme.grade:theme.kind==='ruins'?[.9,.96,1.12]:theme.kind==='chase'?[1.08,.98,.9]:theme.kind==='bridge'?[1.05,1,.94]:[1,1.03,.97]));grade.uniforms.sat.value=theme.kind==='ruins'||theme.kind==='cave'?1.0:1.14}
  sunGlow=new THREE.Sprite(new THREE.SpriteMaterial({map:TX.glow,color:theme.kind==='ruins'?0xdde6ff:0xfff2c0,transparent:true,depthWrite:false,fog:false,blending:THREE.AdditiveBlending}));
- sunGlow.scale.set(theme.kind==='ruins'?40:70,theme.kind==='ruins'?40:70,1);world.add(sunGlow);
+ sunGlow.scale.set(theme.kind==='ruins'?40:70,theme.kind==='ruins'?40:70,1);sunGlow.visible=!theme.noSun;world.add(sunGlow);
  if(theme.kind==='ruins'){const moon=new THREE.Sprite(new THREE.SpriteMaterial({color:0xf4f6ff,fog:false,map:ctex(64,64,(g)=>{g.fillStyle='#fff';g.beginPath();g.arc(32,32,30,0,7);g.fill();g.fillStyle='rgba(180,190,220,.5)';speck(g,64,64,8,['rgba(170,180,210,.6)'],3,7)})}));moon.scale.set(12,12,1);sunGlow.add(moon);moon.scale.set(.3,.3,1)}
  const r=rng(777+n*131);
  // water / abyss
 
- const wy=theme.kind==='bridge'?-9:-15;
+ const wy=theme.wy!=null?theme.wy:theme.kind==='bridge'?-9:-15;
  waterNM=rep(NM.water,30,30);
- const water=new THREE.Mesh(new THREE.PlaneGeometry(600,600),new THREE.MeshStandardMaterial({color:col(theme.kind==='bridge'?0x1f6f8f:theme.kind==='ruins'?0x0a1020:0x1a3a2a),normalMap:waterNM,normalScale:new THREE.Vector2(.6,.6),roughness:.06,metalness:.25}));
+ const water=new THREE.Mesh(new THREE.PlaneGeometry(600,600),new THREE.MeshStandardMaterial({color:col(theme.water?theme.water:theme.kind==='bridge'?0x1f6f8f:theme.kind==='ruins'?0x0a1020:0x1a3a2a),normalMap:waterNM,normalScale:new THREE.Vector2(.6,.6),roughness:.06,metalness:.25}));
  water.rotation.x=-Math.PI/2;water.position.y=wy;water.receiveShadow=true;world.add(water);
 
  const chase=theme.kind==='chase',z0=chase?24:10;
@@ -616,22 +641,22 @@ function buildLevel(n){
  ground(z,-12,y);segs.push([z,-12,y,false]);
  berry(0,.9,-6);berry(0,.9,-7.2);berry(0,.9,-8.4);
  z=-12;
- const N=12+n*2,cpAt=Math.floor(N/2);
+ const dd=theme.diff,N=12+dd*2,cpAt=Math.floor(N/2);
  for(let i=0;i<N;i++){
   const t=r();let gz=z;
-  if(i>0&&n>=1&&t<.2&&!chase){
+  if(i>0&&dd>=1&&t<.2&&!chase){
    const len=7.5;const pm=slab(2.6,.5,2.6,theme.kind==='ruins'?'stone':'planks',theme.kind==='ruins'?'stone':'planks',[1,1],[1,.3]);pm.castShadow=true;
    const pl=solid(0,y,z-2,2.6,.5,2.6,'plat',pm);
-   pl.mv={a:z-1.4,b:z-len+1.4,t:r()*6,sp:.9+n*.15};
+   pl.mv={a:z-1.4,b:z-len+1.4,t:r()*6,sp:.9+dd*.15};
    z-=len;
   }else if(i>0&&t<.45){
-   const off=.6+n*.35;
+   const off=chase?.35:.6+dd*.35;
    pillar((r()<.5?-1:1)*off,z-2.6,y,2);pillar((r()<.5?-1:1)*off,z-5.4,y,2);
    berry(0,y+1.8,z-4);
    z-=8;
   }else{
    let ny=y;if(i>0&&!chase&&r()<.35)ny=Math.max(0,Math.min(2,y+(r()<.55?1:-1)));
-   const gap=ny>y?2+r()*.8:2+r()*(1+n*.4);
+   const gap=ny>y?2+r()*.8:2+r()*(chase?.9+dd*.3:1+dd*.4);
    berry(0,Math.max(y,ny)+1.9,z-gap/2);
    z-=gap;y=ny;
   }
@@ -639,7 +664,7 @@ function buildLevel(n){
   const len=12+Math.floor(r()*6);
   ground(z,z-len,y);segs.push([z,z-len,y,false]);
   if(i===cpAt)checkpoint(z-1.5,y);
-  features(z,z-len,y,n,r,i===cpAt,i===0);
+  features(z,z-len,y,dd,r,i===cpAt,i===0);
   z-=len;
  }
  segs.push([z,z-2.5,y,true]);
@@ -659,12 +684,16 @@ function buildLevel(n){
   for(let zz=z0-6;zz>z-20;zz-=7+r()*8){const p=new THREE.Mesh(new THREE.PlaneGeometry(2.5+r()*3,22),sm);p.position.set((r()-.5)*12,7,zz);p.rotation.set(0,r()*.6-.3,.42+(r()-.5)*.2);p.visible=qual>1;world.add(p);shafts.push(p)}}
  {const mm=new THREE.SpriteMaterial({map:TX.glow,color:col(theme.fog),transparent:true,opacity:theme.kind==='ruins'?.18:.13,depthWrite:false});
   for(let zz=z0;zz>z-20;zz-=5+r()*5){for(const sx of[-1,1]){const s=new THREE.Sprite(mm);mists.push(s);s.visible=qual>1;s.scale.set(14,3.5,1);s.position.set(sx*(W/2+3+r()*5),(theme.kind==='bridge'?-6:.6)+r(),zz);world.add(s)}}}
+ if(theme.kind==='cave'){const sm=new THREE.MeshStandardMaterial({map:rep(TX.rock,1,1),normalMap:NM.rock,color:col(0x6a5a78),roughness:.95,flatShading:true});const sg=new THREE.ConeGeometry(1,1,6);sg.rotateX(Math.PI);sg.translate(0,-.5,0);
+  for(let zz=z0;zz>z-20;zz-=1.2+r()*2){const st=new THREE.Mesh(sg,sm);const hh=1.5+r()*3.5;st.scale.set(.4+r()*.6,hh,.4+r()*.6);st.position.set((r()<.5?-1:1)*(1.5+r()*9),11+r()*3,zz);world.add(st)}
+  const roof=new THREE.Mesh(new THREE.PlaneGeometry(60,z0-z+80),sm);roof.rotation.x=Math.PI/2;roof.position.set(0,13,(z0+z-60)/2);world.add(roof)}
  boulder=null;
  if(chase){
   const g=new THREE.IcosahedronGeometry(BR,LOW?3:4),pp=g.attributes.position,v=new THREE.Vector3();
   for(let i=0;i<pp.count;i++){v.fromBufferAttribute(pp,i);const k=1+(vnoise(v.x*1.3+5,v.y*1.3+v.z*.7)-.5)*.22;v.multiplyScalar(k);pp.setXYZ(i,v.x,v.y,v.z)}
   g.computeVertexNormals();
-  const bt=ctex(256,256,(q,w,h)=>{q.fillStyle='#8a7462';q.fillRect(0,0,w,h);for(let i=0;i<40;i++){const x=R()*w,y=R()*h,rr=15+R()*45,gr=q.createRadialGradient(x,y,0,x,y,rr);gr.addColorStop(0,R()<.5?'rgba(60,40,28,.45)':'rgba(190,170,150,.35)');gr.addColorStop(1,'rgba(0,0,0,0)');q.fillStyle=gr;q.fillRect(0,0,w,h)}speck(q,w,h,2500,['rgba(0,0,0,.25)','rgba(255,240,220,.18)'],.6,2.2);q.strokeStyle='rgba(30,18,10,.6)';q.lineWidth=2;for(let i=0;i<14;i++){q.beginPath();let x=R()*w,y=R()*h;q.moveTo(x,y);for(let k=0;k<6;k++){x+=(R()-.5)*30;y+=(R()-.5)*30;q.lineTo(x,y)}q.stroke()}});const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:rep(bt,2,1),normalMap:rep(normalOf(bt,6),2,1),roughness:.95}));m.castShadow=true;m.receiveShadow=true;world.add(m);
+  const bt=ctex(256,256,(q,w,h)=>{q.fillStyle='#8a7462';q.fillRect(0,0,w,h);for(let i=0;i<40;i++){const x=R()*w,y=R()*h,rr=15+R()*45,gr=q.createRadialGradient(x,y,0,x,y,rr);gr.addColorStop(0,R()<.5?'rgba(60,40,28,.45)':'rgba(190,170,150,.35)');gr.addColorStop(1,'rgba(0,0,0,0)');q.fillStyle=gr;q.fillRect(0,0,w,h)}speck(q,w,h,2500,['rgba(0,0,0,.25)','rgba(255,240,220,.18)'],.6,2.2);q.strokeStyle='rgba(30,18,10,.6)';q.lineWidth=2;for(let i=0;i<14;i++){q.beginPath();let x=R()*w,y=R()*h;q.moveTo(x,y);for(let k=0;k<6;k++){x+=(R()-.5)*30;y+=(R()-.5)*30;q.lineTo(x,y)}q.stroke()}});const bm=theme.snow?new THREE.MeshStandardMaterial({map:rep(TX.snow,2,1),normalMap:rep(NM.snow,2,1),roughness:.8}):new THREE.MeshStandardMaterial({map:rep(bt,2,1),normalMap:rep(normalOf(bt,6),2,1),roughness:.95});
+  const m=new THREE.Mesh(g,bm);m.castShadow=true;m.receiveShadow=true;world.add(m);
   boulder={mesh:m,z:15,y:0,wait:3.2,speed:0};m.position.set(0,BR,boulder.z);
  }
  flushI(inst.trunk,trunkGeo,decoMats.trunk,true);
@@ -672,14 +701,17 @@ function buildLevel(n){
  flushI(inst.rock,rockGeo,decoMats.rock,true);
  flushI(inst.block,blockGeo,decoMats.stone,true);
  flushI(inst.column,colGeo,decoMats.stone,true);
+ flushI(inst.cone,coneGeo,decoMats.cone,true);
+ flushI(inst.crysA,crysGeo,decoMats.crysA,false);flushI(inst.crysB,crysGeo,decoMats.crysB,false);
  // fireflies / pollen
- const fc=theme.kind==='ruins'?0xc8ff70:0xfff6d0;
- for(let i=0;i<(LOW?30:60);i++){const s=new THREE.Sprite(glowMat(fc));const sz=theme.kind==='ruins'?.35:.18;s.scale.set(sz,sz,sz);const f={s,x:(r()-.5)*(W+6),y:r()*4+.5,z:10-r()*(10-z),ph:r()*6};s.position.set(f.x,f.y,f.z);world.add(s);flies.push(f)}
+ const fc=theme.kind==='ruins'?0xc8ff70:theme.kind==='cave'?0x80e8ff:theme.snow?0xffffff:0xfff6d0;
+ for(let i=0;i<(LOW?30:60);i++){const s=new THREE.Sprite(glowMat(fc));const sz=theme.kind==='ruins'||theme.kind==='cave'?.35:.18;s.scale.set(sz,sz,sz);const f={s,x:(r()-.5)*(W+6),y:r()*4+.5,z:10-r()*(10-z),ph:r()*6};s.position.set(f.x,f.y,f.z);world.add(s);flies.push(f)}
  for(const t of torchLights)t.intensity=0;
 }
 function features(zs,ze,y,n,r,skipFirst,easy){
  const k=theme.kind;
  const opts=easy?['berries','crates','crates']:['berries','crates','crates','stack','bounce','crab','crab'];
+ if(!easy&&k==='beach')opts.push('crab','crab','berries');
  if(!easy&&k!=='bridge')opts.push('plant');
  if(!easy&&n>=1)opts.push('bee','metal','crab');
  if(!easy&&n>=2)opts.push('plant','metal','stack');
@@ -692,7 +724,7 @@ function features(zs,ze,y,n,r,skipFirst,easy){
   else if(f==='crates'){const xs=[-2,-1,0,1,2].sort(()=>r()-.5).slice(0,1+Math.floor(r()*3));xs.forEach(x=>crate(x,y,fz,'wood'))}
   else if(f==='stack'){const x=rx();crate(x,y,fz,'wood');crate(x,y+1,fz,'wood');if(r()<.5)crate(x,y+2,fz,'wood');berry(x,y+4,fz)}
   else if(f==='bounce'){const x=rx();crate(x,y,fz,'bounce');for(let q=0;q<4;q++)berry(x,y+2.6+q,fz)}
-  else if(f==='crab'){enemy('crab',0,y,fz,2,1.4+n*.5)}
+  else if(f==='crab'){enemy('crab',0,y,fz,2,1.4+Math.min(n,3)*.5)}
   else if(f==='bee'){enemy('bee',rx(),y+1,fz,1.4,1+n*.3)}
   else if(f==='plant'){enemy('plant',(r()<.5?-1:1)*(1+Math.floor(r()*2)),y,fz,0,0)}
   else if(f==='metal'&&k!=='chase'){const hole=Math.floor(r()*6)-3;for(let x=-2.5;x<=2.5;x++)crate(x,y,fz,x===hole+.5?'wood':'metal')}
@@ -993,15 +1025,16 @@ function updateCamera(dt){
  else{
   if(!P.dead||P.deadHow!=='fall'){if(P.on||p.y<camY)camY+=(p.y-camY)*Math.min(1,dt*(p.y<camY-1.5?6:3))}
   const portrait=innerWidth<innerHeight,ch=theme.kind==='chase',dir=ch?-1:1;
-  const tx=p.x*.5,ty=camY+(portrait?4.6:3.5)+(ch?2:0),tz=p.z+dir*(portrait?7.6:ch?5.8:6.4);
+  // in a chase Otto runs toward the camera: keep it far ahead and high, looking down at the path to come
+  const tx=p.x*.5,ty=camY+(ch?(portrait?9.5:7.8):(portrait?4.6:3.5)),tz=p.z+dir*(ch?(portrait?14:13):(portrait?7.6:6.4));
   camPos.x+=(tx-camPos.x)*Math.min(1,dt*5);camPos.y+=(ty-camPos.y)*Math.min(1,dt*4);camPos.z+=(tz-camPos.z)*Math.min(1,dt*8);
   camera.position.copy(camPos);
   if(shake>0){camera.position.x+=(R()-.5)*shake;camera.position.y+=(R()-.5)*shake;shake=Math.max(0,shake-dt*1.5)}
-  look.set(p.x*.75,camY+1.1,p.z-dir*(ch?3.5:4.5));camera.lookAt(look);
+  if(ch)look.set(p.x*.6,camY+.6,p.z-2.5);else look.set(p.x*.75,camY+1.1,p.z-4.5);camera.lookAt(look);
  }
  sky.position.copy(camera.position);
  sunGlow.position.copy(camera.position).addScaledVector(sunDir(),200);
- const fw=theme.kind==='chase'?4:-5;
+ const fw=-5;
  sun.position.set(p.x+5,p.y+18,p.z+3);sun.target.position.set(p.x,p.y,p.z+fw);
 }
 
