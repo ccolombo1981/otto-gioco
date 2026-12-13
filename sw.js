@@ -1,7 +1,7 @@
 // Offline cache for "Otto e l'isola delle bacche".
 // The game and its 3D library are cached at install; the fonts (Google Fonts)
 // are cached the first time they are used.
-const CACHE = 'otto-v7';
+const CACHE = 'otto-v8';
 const CORE = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
   'lib/three.min.js', 'lib/CopyShader.js', 'lib/LuminosityHighPassShader.js', 'lib/EffectComposer.js',
   'lib/RenderPass.js', 'lib/ShaderPass.js', 'lib/UnrealBloomPass.js'];
@@ -22,9 +22,10 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   const own = new URL(e.request.url).origin === location.origin;
   if (own) {
-    // Own files: network first (so updates arrive), cache when offline.
+    // Own files: network first, skipping the HTTP cache (GitHub Pages keeps
+    // files 10 minutes), so updates arrive; cache when offline.
     e.respondWith(
-      fetch(e.request)
+      fetch(e.request.url, { cache: 'no-cache', credentials: 'same-origin' })
         .then((r) => {
           const copy = r.clone();
           caches.open(CACHE).then((c) => c.put(e.request, copy));

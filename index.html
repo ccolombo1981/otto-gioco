@@ -885,7 +885,7 @@ addEventListener('touchend',()=>audio(),{passive:true});
 // Android: go fullscreen and landscape at the first tap on a level (ignored where not allowed)
 function goFull(){if(!touch||document.fullscreenElement||matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches)return;try{const p=document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen({navigationUI:'hide'});if(p&&p.then)p.then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}).catch(()=>{})}catch(e){}}
 $('levels').addEventListener('pointerup',goFull);
-if('serviceWorker' in navigator&&location.protocol==='https:'&&window.top===window){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+if('serviceWorker' in navigator&&location.protocol==='https:'&&window.top===window){/* Installed apps stay open for days on Android: look for a new version when the game comes back to the screen and every few minutes, then reload, but only while on the menu */const swOld=!!navigator.serviceWorker.controller;let swNew=false;navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{const chk=()=>reg.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});setInterval(chk,180000)}).catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(swOld)swNew=true});setInterval(()=>{if(swNew&&state==='menu'&&!document.hidden)location.reload()},1500)}
 addEventListener('contextmenu',e=>e.preventDefault());
 let prevJ=false,prevS=false,prevStart=false;
 function readInput(){
