@@ -1,7 +1,7 @@
 // Offline cache for "Otto e l'isola delle bacche".
 // The game and its 3D library are cached at install; the fonts (Google Fonts)
 // are cached the first time they are used.
-const CACHE = 'otto-v6';
+const CACHE = 'otto-v7';
 const CORE = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png',
   'lib/three.min.js', 'lib/CopyShader.js', 'lib/LuminosityHighPassShader.js', 'lib/EffectComposer.js',
   'lib/RenderPass.js', 'lib/ShaderPass.js', 'lib/UnrealBloomPass.js'];
