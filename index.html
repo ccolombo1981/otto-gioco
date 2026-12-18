@@ -36,6 +36,7 @@ canvas{display:block;width:100vw;height:100vh}
 .logo{text-align:center;transform:rotate(-3deg);margin-top:1vh}
 .logo .big{display:block;font-family:"Luckiest Guy",sans-serif;font-size:clamp(70px,16vw,150px);line-height:.9;background:linear-gradient(#fff36a,#ffb21c 55%,#ff5f12);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:4px var(--ink);filter:drop-shadow(0 7px 0 var(--ink)) drop-shadow(0 12px 18px rgba(0,0,0,.5))}
 .logo .sub{display:inline-block;font-family:"Luckiest Guy",sans-serif;font-size:clamp(20px,4vw,34px);color:#fff;-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;background:#1fb5a3;border:3px solid var(--ink);border-radius:12px;padding:8px 16px 2px;margin-top:6px;box-shadow:0 5px 0 var(--ink)}
+.logo .by{display:block;width:max-content;margin:12px auto 0;font-family:"Luckiest Guy",sans-serif;font-size:clamp(18px,3.4vw,30px);letter-spacing:.5px;color:#ffe45c;-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;transform:rotate(2deg);text-shadow:0 3px 0 var(--ink),0 6px 14px rgba(0,0,0,.45)}
 .bottom{width:100%;max-width:860px}
 .levels{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .lv{position:relative;border:4px solid var(--ink);border-radius:18px;padding:12px 10px 10px;cursor:pointer;color:#fff;min-height:104px;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:2px;text-align:left;box-shadow:0 6px 0 var(--ink);font:400 21px/1.05 "Luckiest Guy",sans-serif;-webkit-text-stroke:1.5px var(--ink);paint-order:stroke fill;transition:transform .12s}
@@ -72,7 +73,7 @@ body.playing #joyZone,body.playing #joy,body.playing .tb,body.playing #hud{visib
 #rot{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 64px);transform:translateX(-50%);background:rgba(0,0,0,.6);border-radius:999px;padding:6px 16px 4px;font:800 15px "Baloo 2";display:none;pointer-events:none;white-space:nowrap}
 @media(orientation:portrait){body.touch.playing #rot{display:block}}
 @media(max-width:640px){.levels{grid-template-columns:repeat(2,minmax(0,1fr))}.lv{min-height:62px}.it{font-size:26px}.it svg{width:32px;height:32px}#hud{gap:10px}}
-@media(max-height:500px){#menu{padding:max(8px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}.logo .big{font-size:min(16vw,24vh)}.logo .sub{font-size:18px;padding:6px 12px 1px}.levels{grid-template-columns:repeat(4,minmax(0,1fr))}.lv{min-height:74px;font-size:17px;padding:8px}.lv .n{font-size:24px}.it{font-size:24px}.it svg{width:30px;height:30px}.card{padding:14px 18px}.card h2{font-size:32px;margin-bottom:8px}.stat{font-size:24px;padding:6px 12px 4px}#msg{top:18%}}
+@media(max-height:500px){#menu{padding:max(8px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}.logo .big{font-size:min(16vw,24vh)}.logo .sub{font-size:18px;padding:6px 12px 1px}.logo .by{display:inline-block;font-size:18px;margin:0 0 0 12px;vertical-align:-2px}.levels{grid-template-columns:repeat(4,minmax(0,1fr))}.lv{min-height:74px;font-size:17px;padding:8px}.lv .n{font-size:24px}.it{font-size:24px}.it svg{width:30px;height:30px}.card{padding:14px 18px}.card h2{font-size:32px;margin-bottom:8px}.stat{font-size:24px;padding:6px 12px 4px}#msg{top:18%}}
 .levels{grid-template-columns:none!important;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:minmax(178px,1fr);overflow-x:auto;overflow-y:hidden;touch-action:pan-x;padding:4px 2px 10px;scroll-behavior:smooth;-webkit-overflow-scrolling:touch}
 .levels::-webkit-scrollbar{height:6px}.levels::-webkit-scrollbar-thumb{background:rgba(255,255,255,.45);border-radius:3px}
 .lv.bonus{border-style:dashed}.lv.bonus .n{color:#fff36a}
@@ -105,7 +106,7 @@ body.playing #joyZone,body.playing #joy,body.playing .tb,body.playing #hud{visib
 </div>
 
 <div class="ov on" id="menu">
-  <div class="logo"><span class="big">OTTO</span><span class="sub">e l'isola delle bacche</span></div>
+  <div class="logo"><span class="big">OTTO</span><span class="sub">e l'isola delle bacche</span><span class="by">by Giüghi-Mì di ClaColo</span></div>
   <div class="bottom">
     <div class="levels" id="levels"></div>
     <div class="keys"><span><kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd> o <kbd>WASD</kbd> muoversi</span><span><kbd>SPAZIO</kbd> saltare</span><span><kbd>SHIFT</kbd> o <kbd>X</kbd> piroetta</span><span><kbd>P</kbd> pausa · gamepad: A salta, X piroetta</span></div>
@@ -262,8 +263,12 @@ try{muted=localStorage.getItem('otto-mute')==='1'}catch(e){}
 function audio(){
  if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)();sfxGain=ac.createGain();sfxGain.connect(ac.destination);musGain=ac.createGain();musGain.gain.value=.2;musGain.connect(ac.destination);const n=ac.sampleRate;noiseBuf=ac.createBuffer(1,n,n);const a=noiseBuf.getChannelData(0);for(let i=0;i<n;i++)a[i]=Math.random()*2-1;applyMute()}catch(e){ac=null}}
  if(ac&&ac.state==='suspended')ac.resume();
- unlockSpeech();
+ unlockSpeech();loadVoices();
 }
+/* the three end-of-level phrases, recorded by the game's author (voce/*.mp3) */
+const CHEERS=[{file:'cappuccio-briosce',txt:'Cappuccio briosce!',spoken:'Cappuccio, briosce!'},{file:'alla-grandissima',txt:'Alla grandissima!',spoken:'Alla grandissima!'},{file:'bella-fresca',txt:'Bella fresca!',spoken:'Bella, fresca!'}];
+let voicesAsked=false;
+function loadVoices(){if(voicesAsked||!ac)return;voicesAsked=true;CHEERS.forEach(c=>{fetch('voce/'+c.file+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(b=>new Promise((ok,ko)=>ac.decodeAudioData(b,ok,ko))).then(buf=>{c.buf=buf}).catch(()=>{})})}
 /* "Cappuccio briosce!" spoken with the device's Italian voice, then a short whistle */
 let itVoice=null;
 function pickVoice(){try{const v=speechSynthesis.getVoices();itVoice=v.find(x=>/^it/i.test(x.lang)&&/female|alice|elsa|google/i.test(x.name))||v.find(x=>/^it/i.test(x.lang))||null}catch(e){}}
@@ -276,10 +281,11 @@ function whistle(){if(!ac)return;const t=ac.currentTime+.02,o=ac.createOscillato
  o.connect(g).connect(sfxGain);o.start(t);o.stop(t+.55)}
 let cheerN=0;
 function cheer(){
- const bf=cheerN++%2===1,txt=bf?'Bella fresca!':'Cappuccio briosce!',spoken=bf?'Bella, fresca!':'Cappuccio, briosce!';
+ const c=CHEERS[cheerN++%CHEERS.length],txt=c.txt,spoken=c.spoken;
  say(txt,2);
  if(muted)return;
  let done=false;const w=()=>{if(!done){done=true;whistle()}};
+ if(ac&&c.buf){try{if(window.speechSynthesis)speechSynthesis.cancel();const src=ac.createBufferSource();src.buffer=c.buf;src.connect(sfxGain);src.onended=()=>setTimeout(w,60);src.start();setTimeout(w,c.buf.duration*1000+600);return}catch(e){}}
  if(!window.speechSynthesis){w();return}
  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(spoken);u.lang='it-IT';if(itVoice)u.voice=itVoice;u.pitch=1.5;u.rate=1.05;u.volume=1;u.onend=()=>setTimeout(w,80);u.onerror=w;speechSynthesis.speak(u);setTimeout(w,2600)}catch(e){w()}
 }
@@ -347,6 +353,19 @@ const THEMES=[
  {kind:'volcano',id:'volcano',seed:11,name:'Il cuore del vulcano',card:'linear-gradient(160deg,#ff5a1a,#2a0a06)',skyTop:0x1a0806,skyHor:0x6a1a0a,fog:0x3a120a,fogN:12,fogF:65,sun:0xff9a60,sunI:1.1,hemiS:0xff8a50,hemiG:0x200806,hemiI:.7,exp:1.15,bpm:140,root:92.5,path:'stone',side:'rock',top:'rock',terr:'rock',curb:'rock',slope:.35,amp:2.5,tint:.45,diff:3,wy:-4,water:0x3a0a00,lava:true,fly:[0xff8a2a,.3],grade:[1.1,.95,.88],noSun:true,rockC:0x3a3030},
  {kind:'bonus',id:'b4',seed:23,lvl:4,decor:'night',name:'Bonus: colazione sotto le stelle',card:'linear-gradient(160deg,#ffd060,#2a2a7a)',skyTop:0x050a1e,skyHor:0x2b3c6e,fog:0x1b284e,fogN:20,fogF:80,sun:0xa8bcff,sunI:.9,hemiS:0x6a7ab8,hemiG:0x141824,hemiI:.6,exp:1.3,bpm:128,root:103.8,path:'stone',side:'stone',terr:'grass',grade:[.94,.96,1.1],noSun:true},
  {kind:'ruins',id:'fortress',seed:12,name:'La fortezza al tramonto',card:'linear-gradient(160deg,#ff7a5a,#3a1a4a)',skyTop:0x2a1a5a,skyHor:0xff9a6a,fog:0x8a4a5a,fogN:14,fogF:70,sun:0xffa070,sunI:1.3,hemiS:0xffb8a0,hemiG:0x2a1424,hemiI:.6,exp:1.15,bpm:108,root:87.3,path:'stone',side:'stone',top:'stone',terr:'grass',slope:.1,amp:1.6,tint:.7,diff:3,grade:[1.06,.96,1]},
+ {kind:'jungle',id:'cherry',seed:13,name:'Il giardino dei ciliegi',card:'linear-gradient(160deg,#ffb8d8,#8a3a6a)',skyTop:0x4a8ae0,skyHor:0xffe4f0,fog:0xf0d0e0,fogN:20,fogF:85,sun:0xfff0f0,sunI:1.6,hemiS:0xffe8f4,hemiG:0x4a3a3a,hemiI:.6,exp:.95,bpm:120,root:110,path:'dirt',side:'rock',top:'grass',terr:'grass',slope:.12,amp:2,tint:1,shafts:true,diff:3,leaves:[0xff9ac8,0xffb8da,0xf07ab0,0xffd0e4,0xe860a0],fly:[0xffd0ea,.25],grade:[1.04,.98,1.02]},
+ {kind:'bridge',id:'canyon',seed:14,name:'Il canyon rosso',card:'linear-gradient(160deg,#ff8a4a,#6a1a0a)',skyTop:0x3a70c8,skyHor:0xffc89a,fog:0xe8a880,fogN:26,fogF:105,sun:0xffd0a0,sunI:1.8,hemiS:0xffe0c8,hemiG:0x6a2a14,hemiI:.6,exp:.95,bpm:136,root:98,path:'planks',side:'rock',top:'rock',diff:3,wy:-12,water:0x2a6a7a,rockC:0xa04a2a,leaves:[0x8a9a3a,0x6a7a2a,0xa0902a],grade:[1.08,.97,.9]},
+ {kind:'bonus',id:'b5',seed:24,lvl:5,decor:'jungle',name:'Bonus: briosce al tramonto',card:'linear-gradient(160deg,#ffb060,#c0307a)',skyTop:0x3a2a7a,skyHor:0xffa070,fog:0xd88a7a,fogN:30,fogF:100,sun:0xffb080,sunI:1.4,hemiS:0xffc8b0,hemiG:0x3a2430,hemiI:.6,exp:1.0,bpm:138,root:110,path:'grass',side:'rock',terr:'grass',grade:[1.08,.96,.98]},
+ {kind:'cave',id:'icecave',seed:15,name:'La grotta di ghiaccio',card:'linear-gradient(160deg,#a8f0ff,#0a2a5a)',skyTop:0x04121f,skyHor:0x143450,fog:0x163856,fogN:10,fogF:55,sun:0xb0e4ff,sunI:.8,hemiS:0x8ac4ec,hemiG:0x10202f,hemiI:.8,exp:1.1,bpm:112,root:98,path:'snow',side:'rock',top:'snow',terr:'snow',curb:'snow',slope:1.2,amp:3.6,tint:.7,diff:3,water:0x06203a,fly:[0xc0f4ff,.3],grade:[.9,1,1.15],noSun:true,rockC:0x7a8aa8},
+ {kind:'jungle',id:'snowwood',seed:16,snow:true,name:'Il bosco innevato',card:'linear-gradient(160deg,#ffffff,#2a6a5a)',skyTop:0x4a80c8,skyHor:0xe4eef8,fog:0xb8c8d8,fogN:22,fogF:85,sun:0xfff0dc,sunI:1.2,hemiS:0xd8e6f4,hemiG:0x3a4858,hemiI:.5,exp:.6,bpm:116,root:103.8,path:'snow',side:'rock',top:'snow',terr:'snow',curb:'snow',slope:.14,amp:2,tint:.8,diff:3,water:0x0e1c30,grade:[.97,1,1.06]},
+ {kind:'beach',id:'nightbeach',seed:17,name:'La spiaggia delle stelle',card:'linear-gradient(160deg,#3a5ad0,#e8b860)',skyTop:0x060c2a,skyHor:0x3a4a8a,fog:0x26305a,fogN:14,fogF:70,sun:0xb0c4ff,sunI:.95,hemiS:0x7a8ac8,hemiG:0x2a2418,hemiI:.65,exp:1.25,bpm:110,root:98,path:'sand',side:'sand',top:'sand',terr:'sand',curb:'sand',slope:-.3,amp:1.2,tint:.7,diff:3,wy:-1.4,water:0x0a2a4a,fly:[0x9ae8ff,.3],grade:[.94,.98,1.1],noSun:true},
+ {kind:'bonus',id:'b6',seed:25,lvl:6,decor:'pine',name:'Bonus: briosce in montagna',card:'linear-gradient(160deg,#b8ffd0,#3a6ad0)',skyTop:0x2a70d0,skyHor:0xd8ecf8,fog:0xc8dcec,fogN:30,fogF:110,sun:0xfff4e4,sunI:1.5,hemiS:0xe0f0ff,hemiG:0x3a4a3a,hemiI:.6,exp:.9,bpm:144,root:116.5,path:'grass',side:'rock',terr:'grass',grade:[.98,1.02,1.02]},
+ {kind:'ruins',id:'temple',seed:18,name:'Il tempio nella giungla',card:'linear-gradient(160deg,#7ad04a,#5a4a2a)',skyTop:0x2a86d6,skyHor:0xd8ecc0,fog:0x9fc8a0,fogN:16,fogF:72,sun:0xfff0d0,sunI:1.6,hemiS:0xd8f0d0,hemiG:0x3a3a22,hemiI:.65,exp:1.0,bpm:114,root:92.5,path:'stone',side:'stone',top:'stone',terr:'grass',slope:.12,amp:1.8,tint:1,diff:3,shafts:true,grade:[1,1.04,.96]},
+ {kind:'chase',id:'lavarun',seed:19,lava:true,name:'La fuga dalla lava',card:'linear-gradient(160deg,#ffb030,#5a0a04)',skyTop:0x2a0a06,skyHor:0x8a2a0a,fog:0x5a1a0a,fogN:28,fogF:90,sun:0xffa060,sunI:1.4,hemiS:0xffa070,hemiG:0x2a0a06,hemiI:.7,exp:1.05,bpm:156,root:92.5,path:'stone',side:'rock',top:'rock',terr:'rock',curb:'rock',slope:.75,amp:3,tint:.5,diff:3,wy:-6,water:0x3a0a00,fly:[0xff9a3a,.3],grade:[1.1,.95,.88],rockC:0x3a3030},
+ {kind:'bridge',id:'starbridge',seed:30,name:'Il ponte delle stelle',card:'linear-gradient(160deg,#6a5aff,#0a0a2a)',skyTop:0x040616,skyHor:0x2a2a6a,fog:0x1e2050,fogN:30,fogF:120,sun:0xb8c0ff,sunI:1.0,hemiS:0x8a90d0,hemiG:0x1a1a30,hemiI:.65,exp:1.2,bpm:128,root:103.8,path:'planks',side:'rock',top:'grass',diff:3,clouds:true,cloudC:0x6a70b0,wy:-14,water:0x2a2c5a,fly:[0xfff0a0,.35],grade:[.94,.96,1.12],noSun:true},
+ {kind:'bonus',id:'b7',seed:26,lvl:7,decor:'palm',name:'Bonus: la grande colazione',card:'linear-gradient(160deg,#fff36a,#ff5f12)',skyTop:0x1f7fe0,skyHor:0xffe8b0,fog:0xf0dcb0,fogN:30,fogF:110,sun:0xfff0c8,sunI:1.4,hemiS:0xfff0d8,hemiG:0x6a5a40,hemiI:.55,exp:.88,bpm:150,root:130.8,path:'sand',side:'sand',terr:'sand',grade:[1.04,1,.95]},
+ {kind:'jungle',id:'enchanted',seed:31,name:'La foresta incantata',card:'linear-gradient(160deg,#c07aff,#1a0a3a)',skyTop:0x0a0624,skyHor:0x3a2a6a,fog:0x2a1e4a,fogN:9,fogF:52,sun:0xd0b8ff,sunI:.85,hemiS:0x9a8ad0,hemiG:0x140e20,hemiI:.65,exp:1.25,bpm:104,root:87.3,path:'dirt',side:'rock',top:'grass',terr:'grass',slope:.1,amp:1.8,tint:.55,diff:3,water:0x140a2a,leaves:[0x6a3ab8,0x8a4ad0,0x3a6ad0,0xb05ad0,0x4a2a8a],fly:[0x7ae8ff,.4],grade:[.98,.92,1.14],noSun:true},
+ {kind:'volcano',id:'peak',seed:32,name:'La vetta di fuoco',card:'linear-gradient(160deg,#ffe060,#8a0a0a)',skyTop:0x0a0408,skyHor:0x5a1408,fog:0x2a0c08,fogN:12,fogF:62,sun:0xffb070,sunI:1.2,hemiS:0xff9a60,hemiG:0x1a0604,hemiI:.7,exp:1.2,bpm:148,root:98,path:'stone',side:'rock',top:'rock',terr:'rock',curb:'rock',slope:.5,amp:3,tint:.4,diff:3,wy:-4,water:0x3a0a00,lava:true,fly:[0xffc04a,.35],grade:[1.12,.94,.86],noSun:true,rockC:0x2a2424},
 ];
 // progress is kept per level id; bonus levels never block the way forward
 let save={v:2,done:{},gems:{},best:{}};
@@ -682,7 +701,7 @@ function buildLevel(n){
  water.rotation.x=-Math.PI/2;water.position.y=wy;water.receiveShadow=true;world.add(water);
  if(theme.lava){water.material.emissive=col(0xff4a10);water.material.emissiveIntensity=1.3;water.material.roughness=.6}
  if(theme.clouds){water.material.roughness=1;water.material.metalness=0;
-  const cm=new THREE.SpriteMaterial({map:TX.glow,color:0xffffff,transparent:true,opacity:.55,depthWrite:false});
+  const cm=new THREE.SpriteMaterial({map:TX.glow,color:theme.cloudC||0xffffff,transparent:true,opacity:.55,depthWrite:false});
   for(let i=0;i<(LOW?50:90);i++){const c=new THREE.Sprite(cm);const sc=10+r()*16;c.scale.set(sc,sc*.45,1);c.position.set((r()-.5)*90,-7-r()*6,12-r()*220);world.add(c)}}
  if(theme.kind==='bonus'){buildBonus(r);return}
 
