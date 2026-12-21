@@ -637,7 +637,43 @@ const CURB=1.2;
 function hash2(x,z){const s=Math.sin(x*127.1+z*311.7)*43758.5453;return s-Math.floor(s)}
 function vnoise(x,z){const xi=Math.floor(x),zi=Math.floor(z),xf=x-xi,zf=z-zi,u=xf*xf*(3-2*xf),v=zf*zf*(3-2*zf),a=hash2(xi,zi),b=hash2(xi+1,zi),c=hash2(xi,zi+1),d=hash2(xi+1,zi+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v}
 function fbm(x,z){return vnoise(x*.15,z*.15)*.6+vnoise(x*.45,z*.45)*.28+vnoise(x*1.3,z*1.3)*.12}
-function terrH(x,z,top){const lx=Math.abs(x)-(W/2+CURB);if(lx<=0)return top;return top+fbm(x,z)*Math.min(1,lx/3)*theme.amp+lx*theme.slope+(theme.kind==='chase'?Math.max(0,lx-5)*.6:0)}
+// PROF: ground pieces [zFrom,zTo,yFrom,yTo] of the classic path; GRID: raw and smoothed path height every .5 m
+let PROF=[],GRID=null;
+function yAt(z){let prev=null,next=null;for(const p of PROF){if(z<=p[0]&&z>=p[1]){const t=p[0]===p[1]?0:(p[0]-z)/(p[0]-p[1]);return p[2]+(p[3]-p[2])*t}
+ if(p[1]>z&&(!prev||p[1]<prev[1]))prev=p;if(p[0]<z&&(!next||p[0]>next[0]))next=p}
+ return Math.max(prev?prev[3]:-99,next?next[2]:-99,prev||next?-99:0)}
+function buildGrid(zTop,zBot){const n=Math.ceil((zTop-zBot)/.5)+1,raw=new Float32Array(n),sm=new Float32Array(n),lo=new Float32Array(n);
+ for(let i=0;i<n;i++)raw[i]=yAt(zTop-i*.5);
+ for(let i=0;i<n;i++){let a=0,c=0,m=99;for(let k=-12;k<=12;k++){const j=Math.max(0,Math.min(n-1,i+k));a+=raw[j];c++;if(Math.abs(k)<=8)m=Math.min(m,raw[j])}sm[i]=a/c;lo[i]=m}
+ GRID={zTop,n,raw,sm,lo}}
+const gIdx=z=>Math.max(0,Math.min(GRID.n-1,Math.round((GRID.zTop-z)/.5)));
+const gyR=z=>GRID?GRID.raw[gIdx(z)]:0,gyS=z=>GRID?GRID.sm[gIdx(z)]:0,gyLow=z=>GRID?GRID.lo[gIdx(z)]:0;
+const WLX=[0,1.5,2.5,3.7,5,7,9.5,12.5,16,20,26,40],WLY=[0,.9,1.8,3.2,5,7.5,10.5,13.5,16,18,20,22];
+function wprof(l){for(let i=1;i<WLX.length;i++)if(l<=WLX[i]){const t=(l-WLX[i-1])/(WLX[i]-WLX[i-1]);return WLY[i-1]+(WLY[i]-WLY[i-1])*t}return WLY[WLY.length-1]}
+function wallH(){if(theme.clouds||theme.kind==='bridge')return 0;if(theme.wallH!=null)return theme.wallH;return{jungle:1,chase:.7,cave:1.1,volcano:.9,ruins:.6,beach:.35}[theme.kind]??1}
+function terrH(x,z,top){const lx=Math.abs(x)-(W/2+CURB);
+ if(!GRID){if(lx<=0)return top;return top+fbm(x,z)*Math.min(1,lx/3)*theme.amp+lx*theme.slope+(theme.kind==='chase'?Math.max(0,lx-5)*.6:0)}
+ const near=gyR(z)+.45;if(lx<=0)return near;
+ const b=Math.min(1,lx/3),base=near*(1-b)+(gyS(z)+.45)*b,wh=wallH(),sx=x<0?-1:1;
+ const le=Math.max(0,lx-vnoise(z*.05+sx*7.3,3.1)*3.5);
+ return base+fbm(x,z)*Math.min(1,lx/3)*theme.amp+lx*theme.slope+(wprof(le)+(fbm(x*.7+40,z*.4)-.45)*le*.3)*wh+(theme.kind==='chase'?Math.max(0,lx-5)*.6:0)}
+// one continuous strip per side: a grassy bank by the path, then the rocky gorge wall
+const CLIFF={jungle:[0x6f8f3e,0x8a7a62],chase:[0xb07a50,0x9a6a48],cave:[0x6a5a78,0x4e4460],volcano:[0x4a3a34,0x34282a],ruins:[0x6a7a5a,0x6a6a78],beach:[0xd8c090,0xa89070]};
+function corridor(sx,zA,zB){
+ const step=LOW?1:.6,zs=[];for(let z=zA;z>=zB;z-=step)zs.push(z);
+ const cc=theme.cliff||(theme.snow?[0xe4ebf4,0xb4bcc8]:CLIFF[theme.kind]||CLIFF.jungle),cA=col(cc[0]),cB=col(cc[1]),tt=theme.tt||[1,1,1],tint=theme.tint||1;
+ const strip=(lxs,mat,colorAt,uvAt)=>{const pos=[],cs=[],uv=[],idx=[],C=lxs.length;
+  zs.forEach(z=>{for(const lx of lxs){const x=sx*(W/2+CURB+lx),y=terrH(x,z,0);pos.push(x,y,z);const c=colorAt(lx,x,y,z);cs.push(c.r*tt[0]*tint,c.g*tt[1]*tint,c.b*tt[2]*tint);uv.push(...uvAt(lx,x,y,z))}});
+  for(let i=0;i<zs.length-1;i++)for(let j=0;j<C-1;j++){const a=i*C+j,b=a+1,c=a+C,d=c+1;sx>0?idx.push(a,b,c,b,d,c):idx.push(a,c,b,b,c,d)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(cs,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
+  const m=new THREE.Mesh(g,mat);m.receiveShadow=true;world.add(m)};
+ const name=theme.terr||'grass',W1=new THREE.Color(1,1,1);
+ const gt=theme.grassTo??({jungle:7,beach:5,ruins:4}[theme.kind]??(theme.snow?6:3)),gl=[0,.4,.9,1.5,2.2,3,3.8,4.7,5.8,7].filter(v=>v<=gt),rl=[3,3.8,4.7,5.8,7,8.5,10.5,13,16,20,26,34].filter(v=>v>=gt);
+ strip(gl,new THREE.MeshStandardMaterial({map:rep(TX[name],1,1),normalMap:rep(NM[name],1,1),roughness:.95,vertexColors:true}),
+  (lx,x,y,z)=>{const k=(.7+fbm(x*3,z*3)*.5)*(theme.kind==='chase'&&!theme.snow?1.08:1);return W1.clone().multiplyScalar(k)},(lx,x,y,z)=>[x/3,z/3]);
+ strip(rl,new THREE.MeshStandardMaterial({map:rep(TX.rock,1,1),normalMap:rep(NM.rock,1,1),roughness:.95,vertexColors:true}),
+  (lx,x,y,z)=>{const t=Math.min(1,Math.max(0,(lx-5)/6)),n=.8+fbm(x*2+9,z*2)*.45;const c=cA.clone().lerp(cB,t).multiplyScalar(n*(lx<3.6?.75:1));return c},(lx,x,y,z)=>[z/4,y/4]);
+}
 const terrMats={};
 function terrMat(d){const name=theme.terr||'grass';return new THREE.MeshStandardMaterial({map:rep(TX[name],10,Math.max(1,d/3)),normalMap:rep(NM[name],10,Math.max(1,d/3)),roughness:.95,vertexColors:true})}
 function terrain(sx,z0,z1,top){
@@ -672,7 +708,7 @@ function sides(z0,z1,y,r,isGap){
  const top=y+.45,TH=(x,z)=>terrH(x,z,top);
  for(const sx of[-1,1]){
   const m=slab(CURB,top+16,d,theme.curb||(theme.terr==='rock'?'rock':theme.top==='stone'?'stone':'grass'),theme.side,[1,d/3],[d/3,(top+16)/3]);m.position.set(sx*(W/2+CURB/2),top-(top+16)/2,cz);world.add(m);
-  terrain(sx,z0,z1,top);
+  if(!GRID||wallH()===0)terrain(sx,z0,z1,top);
   if(theme.reef){
    for(let z=z0-r();z>z1;z-=.9+r()*1){const x=sx*(W/2+.4+r()*6);fern(x,TH(x,z),z,1.6+r()*1.6,r);if(r()<.4)rockI(x,TH(x,z),z+.5,.4+r()*.8,r)}
    for(let z=z0-r()*2;z>z1;z-=1.5+r()*2){const x=sx*(W/2+1+r()*8);crystals(x,TH(x,z),z,.6+r()*.9,r)}
@@ -681,6 +717,7 @@ function sides(z0,z1,y,r,isGap){
    for(let z=z0-r();z>z1;z-=.8+r()*1){const x=sx*(W/2+.4+r()*4);fern(x,TH(x,z),z,1+r()*.9,r);if(r()<.25)rockI(x,TH(x,z),z+.5,.35+r()*.3,r)}
    for(let z=z0-r();z>z1;z-=.5+r()*.5){const x=sx*(W/2+1+r()*14);tuft(x,TH(x,z),z,r)}
    for(let z=z0-r()*2;z>z1;z-=1.6+r()*1.8){const x=sx*(W/2+2.2+r()*13);treeI(x,TH(x,z),z,r,r()<.6)}
+   if(GRID)for(let z=z0-r();z>z1;z-=(LOW?1.3:.8)+r()*.8){const x=sx*(W/2+CURB+2.5+r()*7);fern(x,TH(x,z)-.1,z,1.4+r()*1.2,r);if(r()<.3)rockI(x+sx,TH(x+sx,z)-.3,z,.5+r()*.7,r)}
   }else if(k==='chase'&&theme.snow){
    for(let z=z0-r();z>z1;z-=1.6+r()*2){const x=sx*(W/2+.6+r()*6);rockI(x,TH(x,z)-.3,z,.4+r()*1,r)}
    for(let z=z0-r()*2;z>z1;z-=1.8+r()*2){const x=sx*(W/2+5+r()*12);pine(x,TH(x,z),z,r)}
@@ -706,9 +743,9 @@ function sides(z0,z1,y,r,isGap){
     pushI(inst.block,x,top,z,0,(r()-.5)*.2,1.1,hh,1.4,col(0xb0a898));
     if(r()<.4)fern(x,top+hh,z,.7,r);
    }
-   for(let z=z0-r()*3;z>z1;z-=3+r()*3){pushI(inst.column,sx*(W/2+3+r()*4),top,z,0,0,1,3+r()*5,1,col(0xc0b8a8))}
-   for(let z=z0-r()*2;z>z1;z-=2.5+r()*3){treeI(sx*(W/2+6+r()*9),top,z,r,true)}
-   for(let z=z0-r();z>z1;z-=1+r()*1.5)fern(sx*(W/2+1.5+r()*3),top,z,1+r()*.6,r);
+   for(let z=z0-r()*3;z>z1;z-=3+r()*3){const x=sx*(W/2+3+r()*4);pushI(inst.column,x,TH(x,z)-.3,z,0,0,1,3+r()*5,1,col(0xc0b8a8))}
+   for(let z=z0-r()*2;z>z1;z-=2.5+r()*3){const x=sx*(W/2+6+r()*9);treeI(x,TH(x,z),z,r,true)}
+   for(let z=z0-r();z>z1;z-=1+r()*1.5){const x=sx*(W/2+1.5+r()*3);fern(x,TH(x,z),z,1+r()*.6,r)}
    if(!isGap)for(let z=z0-3;z>z1+1;z-=10)torch(sx*(W/2+.45),top,z);
   }
  }
@@ -732,13 +769,30 @@ function makeSky(){
  return m;
 }
 
+/* ---- rises: stairs, ramps and terraces on the classic path ---- */
+let riseMats=null,RISES=[];
+function riseMat(){if(riseMats)return riseMats;const mk=(n,rx,ry,ro)=>new THREE.MeshStandardMaterial({map:rep(TX[n],rx,ry),normalMap:NM[n]?rep(NM[n],rx,ry):null,roughness:ro});
+ const side=mk(theme.side,2,5,.92),top=mk(theme.path,2,.4,.85);return riseMats=[side,side,top,side,side,side]}
+function stepBlock(z0,z1,y,step){const d=z0-z1,h=y+16,m=new THREE.Mesh(new THREE.BoxGeometry(W,h,d),riseMat());m.receiveShadow=true;const sd=solid(0,y,(z0+z1)/2,W,h,d,'ground',m);sd.step=step;return sd}
+function rise(z,y,r,up){const o=riseB(z,y,r,up);RISES.push({z0:z,z1:o.z,y0:y,y1:o.y,kind:o.kind});return o}
+function riseB(z,y,r,up){
+ const t=r(),kind=t<.4?'stairs':t<.72?'ramp':'terrace';let ny=y;
+ if(kind==='stairs'){const n=4+Math.floor(r()*3),h=.35*(up?1:-1);for(let k=0;k<n;k++){ny+=h;const a=z-k*.9;stepBlock(a,a-.9,ny,true);PROF.push([a,a-.9,ny,ny])}
+  berry(0,Math.max(y,ny)+.9,z-n*.45);return{z:z-n*.9,y:ny,kind}}
+ if(kind==='ramp'){const L=6+Math.floor(r()*3),dh=(1.1+r()*.6)*(up?1:-1);ny=y+dh;
+  for(let k=0;k<L/.5;k++){const a=z-k*.5,yy=y+dh*(k+1)/(L/.5);const sd=solid(0,yy,a-.25,W,yy+16,.5,'ground',null);sd.step=true}
+  const lo=Math.min(y,ny),ang=Math.atan2(dh,L),ramp=new THREE.Mesh(new THREE.BoxGeometry(W,.6,Math.hypot(L,dh)),riseMat());ramp.rotation.x=ang;ramp.position.set(0,(y+ny)/2-.3/Math.cos(ang),z-L/2);ramp.receiveShadow=true;world.add(ramp);
+  const base=new THREE.Mesh(new THREE.BoxGeometry(W,lo+16,L),riseMat());base.position.set(0,lo-(lo+16)/2-.02,z-L/2);world.add(base);
+  PROF.push([z,z-L,y,ny]);for(let q=1;q<4;q++)berry(0,y+dh*q/4+.9,z-L*q/4);return{z:z-L,y:ny,kind}}
+ const n=2,h=(.85+r()*.15)*(up?1:-1);let zz=z;for(let k=0;k<n;k++){ny+=h;const L=4.5+r()*1.5;ground(zz,zz-L,ny);PROF.push([zz,zz-L,ny,ny]);berry(0,ny+1.6,zz+.2);zz-=L}
+ return{z:zz,y:ny,kind}}
 /* ================= level generation ================= */
 function buildLevel(n){
  if(world)scene.remove(world);
  world=new THREE.Group();scene.add(world);
  solids=[];berries=[];enemies=[];checkpoints=[];torches=[];flies=[];shafts=[];mists=[];goal=null;totalCrates=0;cratesBroken=0;
  parts.forEach(p=>scene.remove(p.o));parts=[];
- levelIdx=n;theme=THEMES[n];MODE={};WX=WZ=0;lamp.intensity=0;canoe.visible=false;hudX(null);boulder=null;inst={leaf:[],trunk:[],rock:[],block:[],column:[],cone:[],crysA:[],crysB:[]};
+ levelIdx=n;theme=THEMES[n];PROF=[];GRID=null;riseMats=null;RISES=[];MODE={};WX=WZ=0;lamp.intensity=0;canoe.visible=false;hudX(null);boulder=null;inst={leaf:[],trunk:[],rock:[],block:[],column:[],cone:[],crysA:[],crysB:[]};
  scene.background=col(theme.skyHor);scene.fog=new THREE.Fog(col(theme.fog),theme.fogN,theme.fogF);
  renderer.toneMappingExposure=theme.exp;
  hemi.color=col(theme.hemiS);hemi.groundColor=col(theme.hemiG);hemi.intensity=theme.hemiI*.45;
@@ -770,7 +824,8 @@ function buildLevel(n){
  const chase=theme.kind==='chase',z0=chase?24:10;
  const segs=[];
  let z=z0,y=0;
- ground(z,-12,y);segs.push([z,-12,y,false]);
+ ground(z,-12,y);segs.push([z,-12,y,false]);PROF.push([z,-12,y,y]);
+ const YMAX=theme.kind==='cave'?2.5:7,canRise=!chase&&theme.kind!=='bridge'&&!theme.clouds&&theme.rise!==0&&theme.mode!=='sink';
  berry(0,.9,-6);berry(0,.9,-7.2);berry(0,.9,-8.4);
  z=-12;
  const dd=theme.diff,N=12+dd*2,cpAt=Math.floor(N/2);
@@ -788,24 +843,29 @@ function buildLevel(n){
    berry(0,y+1.8,z-4);
    z-=8;
   }else{
-   let ny=y;if(i>0&&!chase&&r()<.35)ny=Math.max(0,Math.min(2,y+(r()<.55?1:-1)));
+   let ny=y;if(i>0&&!chase&&r()<.35)ny=Math.max(0,Math.min(YMAX,y+(r()<.55?1:-1)));
    const gap=ny>y?2+r()*.8:2+r()*(chase?.9+dd*.3:1+dd*.4);
    berry(0,Math.max(y,ny)+1.9,z-gap/2);
    z-=gap;y=ny;
   }
   segs.push([gz,z,y,true]);
-  const len=12+Math.floor(r()*6);
-  ground(z,z-len,y);segs.push([z,z-len,y,false]);
+  let len=12+Math.floor(r()*6);
+  if(canRise&&i>0&&i!==cpAt&&r()<(theme.riseP||.55)){
+   const a=5+Math.floor(r()*3);ground(z,z-a,y);segs.push([z,z-a,y,false]);PROF.push([z,z-a,y,y]);features(z,z-a,y,dd,r,true,false);z-=a;
+   const up=y<1?true:y>YMAX-1.2?false:r()<.62,rs=rise(z,y,r,up);segs.push([z,rs.z,Math.max(y,rs.y),true]);z=rs.z;y=rs.y;len=8+Math.floor(r()*5);
+  }
+  ground(z,z-len,y);segs.push([z,z-len,y,false]);PROF.push([z,z-len,y,y]);
   if(i===cpAt)checkpoint(z-1.5,y);
   features(z,z-len,y,dd,r,i===cpAt,i===0);
   z-=len;
  }
  segs.push([z,z-2.5,y,true]);
  z-=2.5;
- ground(z,z-18,y);segs.push([z,z-18,y,false]);
+ ground(z,z-18,y);segs.push([z,z-18,y,false]);PROF.push([z,z-18,y,y]);
  makeGoal(z-11,y);
  berry(-1,y+.9,z-4);berry(0,y+.9,z-5);berry(1,y+.9,z-6);
- segs.push([z-18,z-60,y,false]);ground(z-18,z-60,y+3);
+ segs.push([z-18,z-60,y,false]);ground(z-18,z-60,y+3);PROF.push([z-18,z-60,y+3,y+3]);
+ buildGrid(z0+40,z-110);if(wallH()>0){corridor(-1,z0+40,z-100);corridor(1,z0+40,z-100)}
  // fix gap side heights: use max of neighbours
  for(let i=0;i<segs.length;i++)if(segs[i][3]){const a=segs[i-1],b=segs[i+1];segs[i][2]=Math.max(a?a[2]:0,b?b[2]:0)}
  for(const s of segs)sides(s[0],s[1],s[2],r,s[3]);
@@ -814,12 +874,12 @@ function buildLevel(n){
  for(const sx of[-1,1])solid(sx*(W/2+.5),40,(z0+z-60)/2,1,80,L,'wall',null);
  // light shafts and low mist
  if(theme.shafts){const sm=new THREE.MeshBasicMaterial({map:TX.shaft,color:col(theme.sun),transparent:true,opacity:.16,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
-  for(let zz=z0-6;zz>z-20;zz-=7+r()*8){const p=new THREE.Mesh(new THREE.PlaneGeometry(2.5+r()*3,22),sm);p.position.set((r()-.5)*12,7,zz);p.rotation.set(0,r()*.6-.3,.42+(r()-.5)*.2);p.visible=qual>1;world.add(p);shafts.push(p)}}
+  for(let zz=z0-6;zz>z-20;zz-=7+r()*8){const p=new THREE.Mesh(new THREE.PlaneGeometry(2.5+r()*3,22),sm);p.position.set((r()-.5)*12,gyS(zz)+7,zz);p.rotation.set(0,r()*.6-.3,.42+(r()-.5)*.2);p.visible=qual>1;world.add(p);shafts.push(p)}}
  {const mm=new THREE.SpriteMaterial({map:TX.glow,color:col(theme.fog),transparent:true,opacity:theme.kind==='ruins'?.18:.13,depthWrite:false});
-  for(let zz=z0;zz>z-20;zz-=5+r()*5){for(const sx of[-1,1]){const s=new THREE.Sprite(mm);mists.push(s);s.visible=qual>1;s.scale.set(14,3.5,1);s.position.set(sx*(W/2+3+r()*5),(theme.kind==='bridge'?-6:.6)+r(),zz);world.add(s)}}}
+  for(let zz=z0;zz>z-20;zz-=5+r()*5){for(const sx of[-1,1]){const s=new THREE.Sprite(mm);mists.push(s);s.visible=qual>1;s.scale.set(14,3.5,1);s.position.set(sx*(W/2+3+r()*5),(theme.kind==='bridge'?-6:gyS(zz)+.6)+r(),zz);world.add(s)}}}
  if(theme.kind==='cave'){const sm=new THREE.MeshStandardMaterial({map:rep(TX.rock,1,1),normalMap:NM.rock,color:col(0x6a5a78),roughness:.95,flatShading:true});const sg=new THREE.ConeGeometry(1,1,6);sg.rotateX(Math.PI);sg.translate(0,-.5,0);
-  for(let zz=z0;zz>z-20;zz-=1.2+r()*2){const st=new THREE.Mesh(sg,sm);const hh=1.5+r()*3.5;st.scale.set(.4+r()*.6,hh,.4+r()*.6);st.position.set((r()<.5?-1:1)*(1.5+r()*9),11+r()*3,zz);world.add(st)}
-  const roof=new THREE.Mesh(new THREE.PlaneGeometry(60,z0-z+80),sm);roof.rotation.x=Math.PI/2;roof.position.set(0,13,(z0+z-60)/2);world.add(roof)}
+  for(let zz=z0;zz>z-20;zz-=1.2+r()*2){const st=new THREE.Mesh(sg,sm);const hh=1.5+r()*3.5;st.scale.set(.4+r()*.6,hh,.4+r()*.6);st.position.set((r()<.5?-1:1)*(1.5+r()*9),gyS(zz)+11+r()*3,zz);world.add(st)}
+  const roof=new THREE.Mesh(new THREE.PlaneGeometry(60,z0-z+80),sm);roof.rotation.x=Math.PI/2;roof.position.set(0,13+YMAX,(z0+z-60)/2);world.add(roof)}
  modeAfter(r,segs,z);
  boulder=null;
  if(chase){
@@ -839,7 +899,7 @@ function buildLevel(n){
  flushI(inst.crysA,crysGeo,decoMats.crysA,false);flushI(inst.crysB,crysGeo,decoMats.crysB,false);
  // fireflies / pollen
  const fc=theme.fly?theme.fly[0]:theme.kind==='ruins'?0xc8ff70:theme.kind==='cave'?0x80e8ff:theme.snow?0xffffff:0xfff6d0;
- for(let i=0;i<(LOW?30:60);i++){const s=new THREE.Sprite(glowMat(fc));const sz=theme.fly?theme.fly[1]:theme.kind==='ruins'||theme.kind==='cave'?.35:.18;s.scale.set(sz,sz,sz);const f={s,x:(r()-.5)*(W+6),y:r()*4+.5,z:10-r()*(10-z),ph:r()*6};s.position.set(f.x,f.y,f.z);world.add(s);flies.push(f)}
+ for(let i=0;i<(LOW?30:60);i++){const s=new THREE.Sprite(glowMat(fc));const sz=theme.fly?theme.fly[1]:theme.kind==='ruins'||theme.kind==='cave'?.35:.18;s.scale.set(sz,sz,sz);const fz=10-r()*(10-z),f={s,x:(r()-.5)*(W+6),y:r()*4+.5+gyS(fz),z:fz,ph:r()*6};s.position.set(f.x,f.y,f.z);world.add(s);flies.push(f)}
  for(const t of torchLights)t.intensity=0;
 }
 function features(zs,ze,y,n,r,skipFirst,easy){
@@ -1103,9 +1163,9 @@ function updatePlayer(dt,inp){
  if(M==='water')P.vel.y+=((inp.jh?4.8:-1.7)-P.vel.y)*Math.min(1,dt*2.6);else P.vel.y=Math.max(-24,P.vel.y-G*dt);
  const p=P.pos;
  p.x+=(P.vel.x+WX)*dt;
- for(const s of solids)if(s.alive&&hit(s,p.x,p.y,p.z)){if(P.vel.x+WX>0)p.x=s.minX-PR-.001;else if(P.vel.x+WX<0)p.x=s.maxX+PR+.001;P.vel.x=0}
+ for(const s of solids)if(s.alive&&hit(s,p.x,p.y,p.z)){if(s.step&&P.coyote>0&&s.maxY-p.y<=.45){p.y=s.maxY+.001;continue}if(P.vel.x+WX>0)p.x=s.minX-PR-.001;else if(P.vel.x+WX<0)p.x=s.maxX+PR+.001;P.vel.x=0}
  p.z+=(P.vel.z+WZ)*dt;
- for(const s of solids)if(s.alive&&hit(s,p.x,p.y,p.z)){if(P.vel.z+WZ>0)p.z=s.minZ-PR-.001;else if(P.vel.z+WZ<0)p.z=s.maxZ+PR+.001;P.vel.z=0}
+ for(const s of solids)if(s.alive&&hit(s,p.x,p.y,p.z)){if(s.step&&P.coyote>0&&s.maxY-p.y<=.45){p.y=s.maxY+.001;continue}if(P.vel.z+WZ>0)p.z=s.minZ-PR-.001;else if(P.vel.z+WZ<0)p.z=s.maxZ+PR+.001;P.vel.z=0}
  const py=p.y;p.y+=P.vel.y*dt;
  const wasOn=P.on;P.on=false;P.gnd=null;
  for(const s of solids){
@@ -1113,6 +1173,7 @@ function updatePlayer(dt,inp){
   if(P.vel.y<=0&&py>=s.maxY-.06){p.y=s.maxY;P.bounced=false;if(land(s)){P.on=true;P.gnd=s}else{P.bounced=true;P.cut=true}}
   else if(P.vel.y>0&&s.type!=='wall'){p.y=s.minY-PH-.001;P.vel.y=0;if(s.type==='wood')breakCrate(s)}
  }
+ if(!P.on&&wasOn&&P.vel.y<=0)for(const s of solids)if(s.alive&&s.step&&p.x+PR>s.minX&&p.x-PR<s.maxX&&p.z+PR>s.minZ&&p.z-PR<s.maxZ&&s.maxY<=py+.01&&s.maxY>=p.y-.45){p.y=s.maxY;P.vel.y=0;P.on=true;P.gnd=s;break}
  if(P.on&&!wasOn&&P.squash<=0)P.squash=.08;
  if(M==='water'&&p.y>7.2){p.y=7.2;P.vel.y=Math.min(0,P.vel.y)}
  if(P.on)P.safeY=p.y;
@@ -1131,7 +1192,7 @@ function updatePlayer(dt,inp){
  }
  for(const c of checkpoints)if(!c.active&&p.z<c.z&&p.y>c.y-1){c.active=true;c.cr.material=new THREE.MeshStandardMaterial({color:col(0x55ffaa),emissive:col(0x1a8a4a),roughness:.2});c.gl.scale.set(2.5,2.5,2.5);P.spawn.set(0,c.y,c.z);SFX.check();say('Checkpoint!',1.2);sparks(-W/2+.7,c.y+1,c.z,0x55ffaa,14,5)}
  if(goal&&state==='play'&&p.z<goal.z+.3&&Math.abs(p.x)<2.5&&p.y>goal.y-.5&&modeGoalOK())finish();
- const dieY=M==='mush'?(P.safeY||0)-9:M==='water'?-9:theme.wy!=null&&theme.wy>-3&&M!=='river'?theme.wy-1.1:-4.5;
+ const dieY=M==='mush'?(P.safeY||0)-9:M==='water'?-9:theme.wy!=null&&theme.wy>-3&&M!=='river'?theme.wy-1.1:GRID?gyLow(p.z)-4.5:-4.5;
  if(p.y<dieY&&!P.dead){die('fall')}
  if(!P.won&&Math.hypot(P.vel.x,P.vel.z)>.6)P.yaw=lerpAngle(P.yaw,Math.atan2(-P.vel.x,-P.vel.z),Math.min(1,dt*15));
  if(P.on&&Math.hypot(P.vel.x,P.vel.z)>5&&R()<dt*8)dust(p.x,p.y,p.z,1,undefined,.4,1);
