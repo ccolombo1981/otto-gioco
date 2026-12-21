@@ -375,7 +375,8 @@ try{const o=JSON.parse(localStorage.getItem('otto-save'));
   for(let i=0;i<o.unlocked-1&&i<ids.length;i++)save.done[ids[i]]=1;
   (o.gems||[]).forEach((g,i)=>{if(g&&ids[i])save.gems[ids[i]]=1});(o.best||[]).forEach((v,i)=>{if(v&&ids[i])save.best[ids[i]]=v})}
 }catch(e){}
-function isUnlocked(i){let j=i-1;while(j>=0&&THEMES[j].kind==='bonus')j--;return j<0||!!save.done[THEMES[j].id]}
+const PROVA=/[?&]prova\b/.test(location.search);// test page: every level open, the real progress is left as it is
+function isUnlocked(i){if(PROVA)return true;let j=i-1;while(j>=0&&THEMES[j].kind==='bonus')j--;return j<0||!!save.done[THEMES[j].id]}
 function lastUnlocked(){let k=0;THEMES.forEach((t,i)=>{if(isUnlocked(i)&&t.kind!=='bonus')k=i});return k}
 function lvNum(i){let k=0;for(let j=0;j<=i;j++)if(THEMES[j].kind!=='bonus')k++;return k}
 function store(){try{localStorage.setItem('otto-save',JSON.stringify(save))}catch(e){}}
