@@ -930,9 +930,9 @@ if(PROVA)startProva();
  sync();
  // counters for the hidden panel (5 taps on OTTO): GoatCounter totals need its 'visitor counter' setting on
  window.ottoStats=el=>{const box=document.createElement('span');box.style.cssText='padding:6px 8px;border-radius:8px;background:#1a3a6a;color:#fff';const go=document.createElement('button');go.textContent='Statistiche complete';go.style.cssText='padding:6px 8px;border-radius:8px;border:2px solid #000;background:#ffd34a';go.onpointerdown=e=>{e.stopPropagation();window.open('https://otto-gioco.goatcounter.com','_blank')};el.append(box,go);
-  const gc=p=>fetch('https://otto-gioco.goatcounter.com/counter/'+p+'.json').then(r=>r.ok?r.json():Promise.reject(r.status)).then(j=>j.count+' ('+j.count_unique+' persone)');
-  const load=async()=>{const part=[];for(const[p,t]of[['apertura-app','Aperture da app'],['apertura-browser','da browser']]){try{part.push(t+': '+await gc(p))}catch(e){part.push(t+': '+(e===403?'attiva il contatore in GoatCounter':'non raggiungibile'));if(e===403)break}}
-   try{const r=await fetch(SB+'leaderboard?select=nick',{headers:{apikey:SBK}});const n=(await r.json()).length;part.push('In classifica: '+(n>=100?'100+':n))}catch(e){part.push('Classifica non raggiungibile')}box.textContent=part.join(' · ')};
+  const gc=p=>fetch('https://otto-gioco.goatcounter.com/counter/'+(p==='TOTAL'?p:'/'+p)+'.json').then(r=>r.ok||r.status===404?r.json():Promise.reject(r.status)).then(j=>j.count+' persone');// 404 = no visits yet; GoatCounter caches these totals for up to 4 hours
+  const load=async()=>{const part=[];for(const[p,t]of[['apertura-app','Aperture da app'],['apertura-browser','da browser'],['TOTAL','totale']]){try{part.push(t+': '+await gc(p))}catch(e){part.push(t+': '+(e===403?'attiva il contatore in GoatCounter':'non raggiungibile'));if(e===403)break}}
+   try{const r=await fetch(SB+'leaderboard?select=nick',{headers:{apikey:SBK}});const n=(await r.json()).length;part.push('In classifica: '+(n>=100?'100+':n))}catch(e){part.push('Classifica non raggiungibile')}box.textContent=part.join(' · ')+' (contatori aggiornati ogni qualche ora)'};
   box.textContent='Carico i contatori…';load();setInterval(load,60000)};
 }
 $('pauseB').onclick=()=>pause(true);$('resB').onclick=()=>pause(false);$('quitB').onclick=toMenu;$('menuB').onclick=toMenu;
