@@ -849,6 +849,13 @@ function startLevel(n){perf.skip=1.5;
 function toMenu(){fade(()=>{BN=null;document.body.classList.remove('bonus');state='menu';musicStop();document.body.classList.remove('playing');show('pause',false);show('end',false);renderMenu();show('menu',true);buildLevel(0);P.spawn.set(0,0,3);resetPlayer();P.inv=0})}
 function pause(on){if(state==='play'&&on){state='pause';show('pause',true);musicStop()}else if(state==='pause'&&!on){state='play';show('pause',false);musicStart(levelIdx)}}
 $('qualB').onclick=()=>{qual=(qual+3)%4;applyQual()};applyQual();
+/* test panel (open the game with ?prova): switch single effects on and off to find which one fogs the screen on a device */
+if(/[?&]prova\b/.test(location.search)){const FX=[['Bagliore',v=>{if(bloom)bloom.enabled=v}],['Foschia',v=>mists.forEach(m=>m.visible=v&&qual>1)],['Raggi',v=>shafts.forEach(m=>m.visible=v&&qual>1)],['Sole',v=>{if(sunGlow)sunGlow.visible=v&&!theme.noSun}],['Colori',v=>{if(grade)grade.enabled=v}],['Risol. 2x',()=>{if(renderer.getPixelRatio()!==pixRatio())resize()}]];
+ const on=FX.map(()=>true),bar=document.createElement('div');bar.style.cssText='position:fixed;top:max(6px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:99;display:flex;gap:4px;flex-wrap:wrap;justify-content:center;font:600 12px sans-serif';
+ FX.forEach((f,i)=>{const b=document.createElement('button');const paint=()=>{b.textContent=f[0]+(on[i]?' ON':' OFF');b.style.cssText='padding:6px 8px;border-radius:8px;border:2px solid #000;background:'+(on[i]?'#7CFC7C':'#ff8a8a')};paint();b.onpointerdown=e=>{e.stopPropagation();on[i]=!on[i];paint()};bar.appendChild(b)});
+ const lab=document.createElement('span');lab.style.cssText='padding:6px 8px;border-radius:8px;background:#000;color:#fff';bar.appendChild(lab);document.body.appendChild(bar);
+ const orig=pixRatio;pixRatio=()=>qual===3&&!on[5]?Math.min(devicePixelRatio,1.5):orig();
+ setInterval(()=>{FX.forEach((f,i)=>{try{f[1](on[i])}catch(e){}});lab.textContent='Grafica: '+QN[qual]+' · px '+renderer.getPixelRatio()+' · dpr '+devicePixelRatio},400)}
 $('pauseB').onclick=()=>pause(true);$('resB').onclick=()=>pause(false);$('quitB').onclick=toMenu;$('menuB').onclick=toMenu;
 $('nextB').onclick=()=>{if(endNext==='retry')startLevel(levelIdx);else if(endNext==='next')startLevel(levelIdx+1);else toMenu()};
 $('muteB').onclick=()=>{audio();muted=!muted;try{localStorage.setItem('otto-mute',muted?'1':'0')}catch(e){}applyMute()};
