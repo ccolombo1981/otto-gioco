@@ -169,6 +169,8 @@ try{
   composer=new THREE.EffectComposer(renderer,rt);
   composer.addPass(new THREE.RenderPass(scene,camera));
   bloom=new THREE.UnrealBloomPass(new THREE.Vector2(256,256),.5,.55,.8);composer.addPass(bloom);
+  // the iPhone home-screen app washes the whole picture out with bloom on (Safari is fine): leave it off there
+  if(IOS&&(navigator.standalone||matchMedia('(display-mode: standalone)').matches))bloom.enabled=false;
   grade=new THREE.ShaderPass(GradeShader);composer.addPass(grade);
  }
 }catch(e){composer=null}
@@ -852,7 +854,7 @@ function pause(on){if(state==='play'&&on){state='pause';show('pause',true);music
 $('qualB').onclick=()=>{qual=(qual+3)%4;applyQual()};applyQual();
 /* test panel (open the game with ?prova): switch single effects on and off to find which one fogs the screen on a device */
 let provaOn=false;function startProva(){if(provaOn)return;provaOn=true;const FX=[['Bagliore',v=>{if(bloom)bloom.enabled=v}],['Foschia',v=>mists.forEach(m=>m.visible=v&&qual>1)],['Raggi',v=>shafts.forEach(m=>m.visible=v&&qual>1)],['Sole',v=>{if(sunGlow)sunGlow.visible=v&&!theme.noSun}],['Colori',v=>{if(grade)grade.enabled=v}],['Risol. 2x',()=>{if(renderer.getPixelRatio()!==pixRatio())resize()}]];
- const on=FX.map(()=>true),bar=document.createElement('div');bar.style.cssText='position:fixed;top:max(6px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:99;display:flex;gap:4px;flex-wrap:wrap;justify-content:center;font:600 12px sans-serif';
+ const on=FX.map((f,i)=>i===0?!!(bloom&&bloom.enabled):true),bar=document.createElement('div');bar.style.cssText='position:fixed;top:max(6px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:99;display:flex;gap:4px;flex-wrap:wrap;justify-content:center;font:600 12px sans-serif';
  FX.forEach((f,i)=>{const b=document.createElement('button');const paint=()=>{b.textContent=f[0]+(on[i]?' ON':' OFF');b.style.cssText='padding:6px 8px;border-radius:8px;border:2px solid #000;background:'+(on[i]?'#7CFC7C':'#ff8a8a')};paint();b.onpointerdown=e=>{e.stopPropagation();on[i]=!on[i];paint()};bar.appendChild(b)});
  const lab=document.createElement('span');lab.style.cssText='padding:6px 8px;border-radius:8px;background:#000;color:#fff';bar.appendChild(lab);document.body.appendChild(bar);
  const orig=pixRatio;pixRatio=()=>qual===3&&!on[5]?Math.min(devicePixelRatio,1.5):orig();
