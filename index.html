@@ -872,7 +872,7 @@ $('qualB').onclick=()=>{qual=(qual+3)%4;applyQual()};applyQual();
 let provaOn=false;function startProva(){if(provaOn)return;provaOn=true;const FX=[['Bagliore',v=>{if(bloom)bloom.enabled=v}],['Foschia',v=>mists.forEach(m=>m.visible=v&&qual>1)],['Raggi',v=>shafts.forEach(m=>m.visible=v&&qual>1)],['Sole',v=>{if(sunGlow)sunGlow.visible=v&&!theme.noSun}],['Colori',v=>{if(grade)grade.enabled=v}],['Risol. 2x',()=>{if(renderer.getPixelRatio()!==pixRatio())resize()}]];
  const on=FX.map((f,i)=>i===0?!!(bloom&&bloom.enabled):true),bar=document.createElement('div');bar.style.cssText='position:fixed;top:max(6px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:99;display:flex;gap:4px;flex-wrap:wrap;justify-content:center;font:600 12px sans-serif';
  FX.forEach((f,i)=>{const b=document.createElement('button');const paint=()=>{b.textContent=f[0]+(on[i]?' ON':' OFF');b.style.cssText='padding:6px 8px;border-radius:8px;border:2px solid #000;background:'+(on[i]?'#7CFC7C':'#ff8a8a')};paint();b.onpointerdown=e=>{e.stopPropagation();on[i]=!on[i];paint()};bar.appendChild(b)});
- const lab=document.createElement('span');lab.style.cssText='padding:6px 8px;border-radius:8px;background:#000;color:#fff';bar.appendChild(lab);document.body.appendChild(bar);
+ const lab=document.createElement('span');lab.style.cssText='padding:6px 8px;border-radius:8px;background:#000;color:#fff';bar.appendChild(lab);const st=document.createElement('div');st.style.cssText='flex-basis:100%;display:flex;gap:4px;flex-wrap:wrap;justify-content:center;align-items:center';bar.appendChild(st);setTimeout(()=>{if(window.ottoStats)window.ottoStats(st)},0);document.body.appendChild(bar);
  const orig=pixRatio;pixRatio=()=>qual===3&&!on[5]?Math.min(devicePixelRatio,1.5):orig();
  setInterval(()=>{FX.forEach((f,i)=>{try{f[1](on[i])}catch(e){}});lab.textContent='Grafica: '+QN[qual]+' · px '+renderer.getPixelRatio()+' · dpr '+devicePixelRatio+' · WebGL'+(renderer.capabilities.isWebGL2?2:1)+' · '+(navigator.standalone||matchMedia('(display-mode: standalone)').matches?'app':'browser')+' · '+innerWidth+'x'+innerHeight+' · fx '+(composer?'si':'no')},400)}
 if(PROVA)startProva();
@@ -928,6 +928,12 @@ if(PROVA)startProva();
  // first time: ask the nickname once (the player can say "later")
  if(online&&!pl.nick&&!pl.later)setTimeout(()=>{if(state==='menu')askNick()},1200);
  sync();
+ // counters for the hidden panel (5 taps on OTTO): GoatCounter totals need its 'visitor counter' setting on
+ window.ottoStats=el=>{const box=document.createElement('span');box.style.cssText='padding:6px 8px;border-radius:8px;background:#1a3a6a;color:#fff';const go=document.createElement('button');go.textContent='Statistiche complete';go.style.cssText='padding:6px 8px;border-radius:8px;border:2px solid #000;background:#ffd34a';go.onpointerdown=e=>{e.stopPropagation();window.open('https://otto-gioco.goatcounter.com','_blank')};el.append(box,go);
+  const gc=p=>fetch('https://otto-gioco.goatcounter.com/counter/'+p+'.json').then(r=>r.ok?r.json():Promise.reject(r.status)).then(j=>j.count+' ('+j.count_unique+' persone)');
+  const load=async()=>{const part=[];for(const[p,t]of[['apertura-app','Aperture da app'],['apertura-browser','da browser']]){try{part.push(t+': '+await gc(p))}catch(e){part.push(t+': '+(e===403?'attiva il contatore in GoatCounter':'non raggiungibile'));if(e===403)break}}
+   try{const r=await fetch(SB+'leaderboard?select=nick',{headers:{apikey:SBK}});const n=(await r.json()).length;part.push('In classifica: '+(n>=100?'100+':n))}catch(e){part.push('Classifica non raggiungibile')}box.textContent=part.join(' · ')};
+  box.textContent='Carico i contatori…';load();setInterval(load,60000)};
 }
 $('pauseB').onclick=()=>pause(true);$('resB').onclick=()=>pause(false);$('quitB').onclick=toMenu;$('menuB').onclick=toMenu;
 $('nextB').onclick=()=>{if(endNext==='retry')startLevel(levelIdx);else if(endNext==='next')startLevel(levelIdx+1);else toMenu()};
