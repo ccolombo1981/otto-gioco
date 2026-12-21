@@ -55,6 +55,19 @@ canvas{display:block;width:100vw;height:100vh}
 .stats{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin:6px 0 18px}
 .stat{background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.2);border-radius:16px;padding:10px 18px 6px;font:400 32px "Luckiest Guy";color:#fff}
 .stat span{display:block;font:800 14px "Baloo 2";color:#ffd9a0}
+#boardB{position:absolute;top:max(10px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));font-size:18px;min-height:44px;padding:8px 16px 2px;margin:0;z-index:2}
+#board .card,#nick .card{max-height:calc(100vh - 24px);display:flex;flex-direction:column}
+.blist{list-style:none;margin:0 0 12px;padding:0;overflow:auto;min-height:60px;text-align:left;font:800 18px "Baloo 2";color:#fff}
+.blist li{display:flex;gap:10px;align-items:center;padding:5px 10px;border-radius:10px}
+.blist li:nth-child(odd){background:rgba(255,255,255,.06)}
+.blist li.me{background:rgba(255,194,58,.3);outline:2px solid var(--y)}
+.blist .p{width:34px;text-align:right;font:400 20px "Luckiest Guy";color:var(--y)}
+.blist .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.blist .pt{font:400 20px "Luckiest Guy"}
+.bnote{font:800 15px "Baloo 2";color:#ffd9a0;margin:0 0 10px}
+#nickI{font:800 24px "Baloo 2";background:#fff;color:#1a0f05;padding:8px 14px;border-radius:14px;border:4px solid var(--ink);width:100%;max-width:320px;box-sizing:border-box;text-align:center;margin:4px auto 6px;display:block}
+#nickE{font:800 15px "Baloo 2";color:#ff9a8a;min-height:22px;margin-bottom:6px}
+@media(max-height:500px){#boardB{font-size:15px;min-height:38px;padding:6px 12px 1px}.blist{font-size:16px}.blist li{padding:2px 10px}#board .card h2,#nick .card h2{font-size:30px;margin-bottom:6px}}
 .gem{display:inline-block;width:18px;height:18px;transform:rotate(45deg);background:linear-gradient(135deg,#b6f6ff,#2bc4ff);border:3px solid var(--ink);border-radius:4px;margin-left:6px;vertical-align:1px}
 #touch{display:none}
 body.touch #touch{display:block}
@@ -106,6 +119,7 @@ body.playing #joyZone,body.playing #joy,body.playing .tb,body.playing #hud{visib
 </div>
 
 <div class="ov on" id="menu">
+  <button class="btn alt" id="boardB">🏆 Classifica</button>
   <div class="logo"><span class="big">OTTO</span><span class="sub">e l'isola delle bacche</span><span class="by">by Giüghi-Mì di ClaColo</span></div>
   <div class="bottom">
     <div class="levels" id="levels"></div>
@@ -116,6 +130,8 @@ body.playing #joyZone,body.playing #joy,body.playing .tb,body.playing #hud{visib
 <div class="ov" id="pause"><div class="card"><h2>Pausa</h2><button class="btn" id="resB">Continua</button><button class="btn alt" id="quitB">Menu</button><br><button class="btn alt" id="qualB" style="font-size:18px">Grafica</button></div></div>
 <div class="ov" id="end"><div class="card"><h2 id="endT">Livello completato!</h2><div class="stats" id="endS"></div><button class="btn" id="nextB">Avanti</button><button class="btn alt" id="menuB">Menu</button></div></div>
 
+<div class="ov" id="nick"><div class="card"><h2>Come ti chiami?</h2><div class="bnote">Scegli un soprannome per la classifica. Niente nome e cognome veri!</div><input id="nickI" maxlength="16" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Soprannome"><div id="nickE"></div><div><button class="btn" id="nickOk">Fatto</button><button class="btn alt" id="nickNo">Più tardi</button></div></div></div>
+<div class="ov" id="board"><div class="card"><h2>Classifica</h2><div class="bnote" id="boardMe"></div><ol class="blist" id="boardL"></ol><div><button class="btn alt" id="boardNick" style="font-size:18px">Cambia nome</button><button class="btn" id="boardX">Chiudi</button></div></div></div>
 <div id="err" style="display:none;position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#300a;color:#fff;font:14px/1.35 system-ui,sans-serif;padding:10px 12px;border-radius:10px;border:2px solid #f66"></div>
 <script>
 // Shows what went wrong instead of a frozen screen, with a button that restarts in safe mode.
@@ -381,7 +397,7 @@ const PROVA=/[?&]prova\b/.test(location.search);// test page: every level open, 
 function isUnlocked(i){if(PROVA)return true;let j=i-1;while(j>=0&&THEMES[j].kind==='bonus')j--;return j<0||!!save.done[THEMES[j].id]}
 function lastUnlocked(){let k=0;THEMES.forEach((t,i)=>{if(isUnlocked(i)&&t.kind!=='bonus')k=i});return k}
 function lvNum(i){let k=0;for(let j=0;j<=i;j++)if(THEMES[j].kind!=='bonus')k++;return k}
-function store(){try{localStorage.setItem('otto-save',JSON.stringify(save))}catch(e){}}
+function store(){try{localStorage.setItem('otto-save',JSON.stringify(save))}catch(e){}if(window.ottoSync)window.ottoSync()}
 store();
 
 /* ================= characters ================= */
@@ -862,6 +878,57 @@ let provaOn=false;function startProva(){if(provaOn)return;provaOn=true;const FX=
 if(PROVA)startProva();
 /* five quick taps on the OTTO title open the test panel (works in the installed app too, where ?prova cannot be typed) */
 {let n=0,t0=0;document.querySelector('.logo').addEventListener('pointerdown',()=>{const t=performance.now();n=t-t0<700?n+1:1;t0=t;if(n>=5)startProva()})}
+/* ================= online: visit counter and leaderboard =================
+   GoatCounter counts game openings (no cookies, no personal data).
+   Supabase keeps one row per device: a random secret id, the nickname and the points;
+   everyone reads only nickname and points through the "leaderboard" view. */
+{
+ const GC='https://otto-gioco.goatcounter.com/count',SB='https://iucghkgicvqetumsuykj.supabase.co/rest/v1/',SBK='sb_publishable_PSStGommLTKoLV8mEyYZ8g_2kxXJhbi';
+ const online=location.protocol==='https:'&&!PROVA;
+ const appMode=!!(navigator.standalone||matchMedia('(display-mode: standalone)').matches);
+ function count(path,title,event){if(!online)return;try{const q='?p='+encodeURIComponent(path)+'&t='+encodeURIComponent(title)+(event?'&e=true':'')+'&s='+screen.width+'&rnd='+Math.random().toString(36).slice(2);const i=new Image();i.referrerPolicy='no-referrer';i.src=GC+q}catch(e){}}
+ count(appMode?'/apertura-app':'/apertura-browser',appMode?'Gioco aperto come app':'Gioco aperto nel browser');
+ // player: random secret id + nickname, kept on this device
+ let pl={};try{pl=JSON.parse(localStorage.getItem('otto-player'))||{}}catch(e){}
+ if(!pl.id){pl.id=crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16))}
+ const keepPl=()=>{try{localStorage.setItem('otto-player',JSON.stringify(pl))}catch(e){}};keepPl();
+ function points(){let t=0,n=0;for(const th of THEMES){const id=th.id;if(th.kind==='bonus'){t+=save.best[id]||0;continue}if(save.done[id]){t+=100;n++}t+=(save.best[id]||0)*10;if(save.gems[id])t+=200}return{total:Math.min(t,60000),levels:n}}
+ // nickname rules: same characters the database accepts, and no bad words
+ const BAD=['cazz','merd','stronz','vaffan','puttan','troia','coglion','minchi','figa','fica','porcodio','diocan','madonnaputt','culo','bastard','fuck','shit','bitch','dick','cock','puss','nazist','hitler','frocio','negro','nigg','ricchion','zoccol','mignott','pompin','fottut','vagin','sesso','sex','porn','tette','suca','sborr','cagna','scem','idiot','deficient'];
+ function nickError(n){if(n.length<2)return'Almeno 2 lettere';if(n.length>16)return'Massimo 16 caratteri';if(!/^[A-Za-z0-9À-ÿ _.-]+$/.test(n))return'Solo lettere, numeri, spazio, punto e trattino';
+  const k=n.toLowerCase().replace(/0/g,'o').replace(/1/g,'i').replace(/3/g,'e').replace(/4/g,'a').replace(/5/g,'s').replace(/7/g,'t').normalize('NFD').replace(/[^a-z]/g,'');if(BAD.some(w=>k.includes(w)))return'Questo nome non va bene, scegline un altro';return''}
+ let sending=false;
+ async function sync(){if(!online||!pl.nick||sending)return;const p=points();if(p.total===pl.sent&&pl.nick===pl.sentNick)return;sending=true;
+  try{const r=await fetch(SB+'rpc/submit_score',{method:'POST',headers:{apikey:SBK,'Content-Type':'application/json'},body:JSON.stringify({p_id:pl.id,p_nick:pl.nick,p_total:p.total,p_levels:p.levels})});
+   if(r.ok){pl.sent=p.total;pl.sentNick=pl.nick;keepPl()}}catch(e){}sending=false}
+ let syncT=0;window.ottoSync=()=>{clearTimeout(syncT);syncT=setTimeout(sync,1500)};
+ addEventListener('online',()=>window.ottoSync());
+ // the end of a level is also counted as an event, to see which levels are played
+ const _finish=finish;finish=function(){count('/fine/'+theme.id,'Finito: '+theme.name,true);return _finish.apply(this,arguments)};
+ const _endB=endBonus;endBonus=function(){if(BN&&!BN.over)count('/fine/'+theme.id,'Finito: '+theme.name,true);return _endB.apply(this,arguments)};
+ // nickname window
+ let nickThen=null;
+ function askNick(then){nickThen=then||null;$('nickI').value=pl.nick||'';$('nickE').textContent='';show('nick',true);setTimeout(()=>{try{$('nickI').focus()}catch(e){}},300)}
+ $('nickOk').onclick=()=>{const n=$('nickI').value.trim().replace(/\s+/g,' ');const er=nickError(n);if(er){$('nickE').textContent=er;return}pl.nick=n;keepPl();show('nick',false);sync();if(nickThen)nickThen()};
+ $('nickNo').onclick=()=>{pl.later=1;keepPl();show('nick',false)};
+ $('nickI').addEventListener('input',()=>{$('nickE').textContent=''});
+ $('nickI').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('nickOk').click()});
+ // leaderboard window
+ const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ async function openBoard(){if(!pl.nick&&online){askNick(openBoard);return}
+  const p=points();$('boardMe').textContent=(pl.nick?pl.nick+': ':'')+p.total+' punti · '+p.levels+' livelli finiti';$('boardL').innerHTML='<li>Carico la classifica…</li>';show('board',true);
+  if(!online){$('boardL').innerHTML='<li>La classifica funziona solo nel gioco online.</li>';return}
+  await sync();
+  try{const r=await fetch(SB+'leaderboard?select=nick,total,levels&limit=100',{headers:{apikey:SBK}});if(!r.ok)throw 0;const rows=await r.json();
+   $('boardL').innerHTML=rows.length?rows.map((x,i)=>'<li class="'+(x.nick===pl.nick&&x.total===pl.sent?'me':'')+'"><span class="p">'+(i+1)+'</span><span class="nm">'+esc(x.nick)+'</span><span class="pt">'+x.total+'</span></li>').join(''):'<li>Nessuno ancora: finisci un livello e sarai il primo!</li>';
+   const me=$('boardL').querySelector('.me');if(me)me.scrollIntoView({block:'center'})}
+  catch(e){$('boardL').innerHTML='<li>Classifica non raggiungibile: controlla la connessione.</li>'}}
+ $('boardB').onclick=()=>{audio();openBoard()};$('boardX').onclick=()=>show('board',false);
+ $('boardNick').onclick=()=>{show('board',false);askNick(openBoard)};
+ // first time: ask the nickname once (the player can say "later")
+ if(online&&!pl.nick&&!pl.later)setTimeout(()=>{if(state==='menu')askNick()},1200);
+ sync();
+}
 $('pauseB').onclick=()=>pause(true);$('resB').onclick=()=>pause(false);$('quitB').onclick=toMenu;$('menuB').onclick=toMenu;
 $('nextB').onclick=()=>{if(endNext==='retry')startLevel(levelIdx);else if(endNext==='next')startLevel(levelIdx+1);else toMenu()};
 $('muteB').onclick=()=>{audio();muted=!muted;try{localStorage.setItem('otto-mute',muted?'1':'0')}catch(e){}applyMute()};
