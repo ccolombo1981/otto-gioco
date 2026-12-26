@@ -825,7 +825,7 @@ function buildLevel(n){
  const segs=[];
  let z=z0,y=0;
  ground(z,-12,y);segs.push([z,-12,y,false]);PROF.push([z,-12,y,y]);
- const YMAX=theme.kind==='cave'?2.5:7,canRise=!chase&&theme.kind!=='bridge'&&!theme.clouds&&theme.rise!==0&&theme.mode!=='sink';
+ const YMAX=theme.kind==='cave'||theme.mode==='water'?2.5:7,canRise=!chase&&theme.kind!=='bridge'&&!theme.clouds&&theme.rise!==0&&theme.mode!=='sink';
  berry(0,.9,-6);berry(0,.9,-7.2);berry(0,.9,-8.4);
  z=-12;
  const dd=theme.diff,N=12+dd*2,cpAt=Math.floor(N/2);
@@ -1175,7 +1175,7 @@ function updatePlayer(dt,inp){
  }
  if(!P.on&&wasOn&&P.vel.y<=0)for(const s of solids)if(s.alive&&s.step&&p.x+PR>s.minX&&p.x-PR<s.maxX&&p.z+PR>s.minZ&&p.z-PR<s.maxZ&&s.maxY<=py+.01&&s.maxY>=p.y-.45){p.y=s.maxY;P.vel.y=0;P.on=true;P.gnd=s;break}
  if(P.on&&!wasOn&&P.squash<=0)P.squash=.08;
- if(M==='water'&&p.y>7.2){p.y=7.2;P.vel.y=Math.min(0,P.vel.y)}
+ if(M==='water'&&p.y>MODE.surf-.7){p.y=MODE.surf-.7;P.vel.y=Math.min(0,P.vel.y)}
  if(P.on)P.safeY=p.y;
  if(P.spin>0){for(const s of solids)if(s.alive&&s.type==='wood'&&Math.hypot(s.cx-p.x,s.cz-p.z)<1.4&&Math.abs((s.minY+s.maxY)/2-(p.y+.6))<1.1)breakCrate(s)}
  solids=solids.filter(s=>s.alive);
@@ -1617,10 +1617,10 @@ function modeAfter(r,segs,zEnd){const M=theme.mode,ok=segs.filter(s=>!s[3]&&s[0]
  if(M==='wind')MODE.wind={ph:'calm',t:4,dir:1,back:false};
  if(M==='dark'){MODE.lamp=1;MODE.lf=[];scene.background=col(0x000000);
   for(const s of ok)for(let z=s[0]-3;z>s[1]+1;z-=9){const x=(r()-.5)*4,y=s[2]+1.3,sp=new THREE.Sprite(new THREE.SpriteMaterial({map:TX.glow,color:0xd8ff60,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));sp.scale.set(1.1,1.1,1);sp.position.set(x,y,z);world.add(sp);MODE.lf.push({s:sp,x,y,z,taken:0})}}
- if(M==='water'){MODE.air=1;MODE.airs=[];
+ if(M==='water'){MODE.surf=10.4;MODE.air=1;MODE.airs=[];
   for(const s of ok)for(let z=s[0]-5;z>s[1]+1;z-=15){const x=(r()-.5)*4,y=s[2]+1.5+r()*2.5,m=makeBubble(false);m.scale.setScalar(2.2);m.position.set(x,y,z);world.add(m);MODE.airs.push({m,x,y,z,taken:0})}
   solid(0,-2.6,(10+zEnd-60)/2,W,1,70-zEnd,'ground',null);
-  const sf=new THREE.Mesh(new THREE.PlaneGeometry(200,600),new THREE.MeshStandardMaterial({color:col(0x8ae8ff),normalMap:waterNM,transparent:true,opacity:.45,roughness:.1,side:THREE.DoubleSide,depthWrite:false}));sf.rotation.x=Math.PI/2;sf.position.set(0,7.9,-150);world.add(sf)}
+  const sf=new THREE.Mesh(new THREE.PlaneGeometry(200,600),new THREE.MeshStandardMaterial({color:col(0x8ae8ff),normalMap:waterNM,transparent:true,opacity:.45,roughness:.1,side:THREE.DoubleSide,depthWrite:false}));sf.rotation.x=Math.PI/2;sf.position.set(0,MODE.surf,-150);world.add(sf)}
 }
 function decorEnd(r,zEnd){
  flushI(inst.trunk,trunkGeo,decoMats.trunk,true);flushI(inst.leaf,leafGeo,decoMats.leaf,false);flushI(inst.rock,rockGeo,decoMats.rock,true);
@@ -1646,7 +1646,7 @@ function modeUpdate(dt,inp){const M=theme.mode,p=P.pos;if(!M)return;
    else if(p.x>o.x0-.5&&p.x<o.x1+.5&&Math.abs(o.z-p.z)<.6&&p.y<.5){SFX.crate();die('enemy');return}}
   for(const f of MODE.floaters){if(!f.alive)continue;f.mesh.position.y=.25+Math.sin(time*2+f.cz)*.08;f.mesh.rotation.z=Math.sin(time*1.3+f.cz)*.1;if(Math.abs(f.cx-p.x)<.95&&Math.abs(f.cz-p.z)<.95&&p.y<1.3)breakCrate(f)}
   if(R()<dt*14)dust(p.x+(R()<.5?-.6:.6),0,p.z+.8,1,0xffffff,.5,1.5)}
- else if(M==='water'){MODE.air-=dt/30;if(p.y>6.4)MODE.air=Math.min(1,MODE.air+dt*.8);
+ else if(M==='water'){MODE.air-=dt/30;if(p.y>MODE.surf-1.5)MODE.air=Math.min(1,MODE.air+dt*.8);
   for(const a of MODE.airs){if(a.taken)continue;a.m.position.y=a.y+Math.sin(time*2+a.z)*.15;if(Math.hypot(a.x-p.x,a.z-p.z)<1.1&&Math.abs(a.y-(p.y+.7))<1.3){a.taken=1;world.remove(a.m);MODE.air=1;say('Aria!',.8);tone(500,1400,.18,'sine',.1);sparks(a.x,a.y,a.z,0xc8f4ff,10,4)}}
   if(MODE.air<.25&&Math.floor(time*2)!==MODE.beep){MODE.beep=Math.floor(time*2);tone(880,880,.06,'square',.05);if(MODE.air>.2)say('Poca aria!',1)}
   if(MODE.air<=0){MODE.air=0;die('enemy');return}
@@ -1794,11 +1794,12 @@ function updateCamera(dt){
  if(state==='menu'){const a=time*.2;camera.position.set(p.x+Math.sin(a)*4.2,p.y+1.9,p.z-1+Math.cos(a)*4.2-2);camera.lookAt(p.x,p.y+1.1,p.z);if(camera.position.z>p.z){}}
  else{
   if(theme.kind==='bonus'){const pt=innerWidth<innerHeight;camPos.x+=(p.x*.35-camPos.x)*Math.min(1,dt*4);camPos.y=pt?4.2:3.4;camPos.z=pt?13:9.5;camera.position.copy(camPos);if(shake>0){camera.position.x+=(R()-.5)*shake;camera.position.y+=(R()-.5)*shake;shake=Math.max(0,shake-dt*1.5)}look.set(camPos.x,pt?5.4:4.6,-1);camera.lookAt(look)}else{
-  if(!P.dead||P.deadHow!=='fall'){if(P.on||p.y<camY||theme.mode==='mush')camY+=(p.y-camY)*Math.min(1,dt*(p.y<camY-1.5?6:3))}
+  if(!P.dead||P.deadHow!=='fall'){if(P.on||p.y<camY||theme.mode==='mush'||theme.mode==='water')camY+=(p.y-camY)*Math.min(1,dt*(p.y<camY-1.5?6:3))}
   const portrait=innerWidth<innerHeight,ch=theme.kind==='chase',dir=ch?-1:1;
   // in a chase Otto runs toward the camera: keep it far ahead and high, looking down at the path to come
   const bo=theme.mode==='boss'?1:0,tx=p.x*.5,ty=camY+bo*2+(ch?(portrait?9.5:7.8):(portrait?4.6:3.5)),tz=p.z+dir*(bo*2.5+(ch?(portrait?14:13):(portrait?7.6:6.4)));
   camPos.x+=(tx-camPos.x)*Math.min(1,dt*5);camPos.y+=(ty-camPos.y)*Math.min(1,dt*4);camPos.z+=(tz-camPos.z)*Math.min(1,dt*8);
+  if(MODE.surf)camPos.y=Math.min(camPos.y,MODE.surf-.35);
   camera.position.copy(camPos);
   if(shake>0){camera.position.x+=(R()-.5)*shake;camera.position.y+=(R()-.5)*shake;shake=Math.max(0,shake-dt*1.5)}
   if(ch)look.set(p.x*.6,camY+.6,p.z-2.5);else look.set(p.x*.75,camY+1.1,p.z-4.5);camera.lookAt(look);
