@@ -1064,15 +1064,15 @@ if(PROVA)startProva();
  let pl={};try{pl=JSON.parse(localStorage.getItem('otto-player'))||{}}catch(e){}
  if(!pl.id){pl.id=crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16))}
  const keepPl=()=>{try{localStorage.setItem('otto-player',JSON.stringify(pl))}catch(e){}};keepPl();
- function points(){let t=0,n=0;for(const th of THEMES){const id=th.id;if(th.kind==='bonus'){t+=save.best[id]||0;continue}if(save.done[id]){t+=100;n++}t+=(save.best[id]||0)*10;if(save.gems[id])t+=200}return{total:Math.min(t,60000),levels:n}}
+ function points(){let t=0,n=0;for(const th of THEMES){const id=th.id;if(th.kind==='bonus'){t+=save.best[id]||0;continue}if(save.done[id]){t+=100;n++}t+=(save.best[id]||0)*10;if(save.gems[id])t+=200}return{total:Math.min(t,200000),levels:n}}
  // nickname rules: same characters the database accepts, and no bad words
  const BAD=['cazz','merd','stronz','vaffan','puttan','troia','coglion','minchi','figa','fica','porcodio','diocan','madonnaputt','culo','bastard','fuck','shit','bitch','dick','cock','puss','nazist','hitler','frocio','negro','nigg','ricchion','zoccol','mignott','pompin','fottut','vagin','sesso','sex','porn','tette','suca','sborr','cagna','scem','idiot','deficient'];
  function nickError(n){if(n.length<2)return'Almeno 2 lettere';if(n.length>16)return'Massimo 16 caratteri';if(!/^[A-Za-z0-9À-ÿ _.-]+$/.test(n))return'Solo lettere, numeri, spazio, punto e trattino';
   const k=n.toLowerCase().replace(/0/g,'o').replace(/1/g,'i').replace(/3/g,'e').replace(/4/g,'a').replace(/5/g,'s').replace(/7/g,'t').normalize('NFD').replace(/[^a-z]/g,'');if(BAD.some(w=>k.includes(w)))return'Questo nome non va bene, scegline un altro';return''}
  let sending=false;
- async function sync(){if(!online||!pl.nick||sending)return;const p=points();if(p.total===pl.sent&&pl.nick===pl.sentNick)return;sending=true;
-  try{const r=await fetch(SB+'rpc/submit_score',{method:'POST',headers:{apikey:SBK,'Content-Type':'application/json'},body:JSON.stringify({p_id:pl.id,p_nick:pl.nick,p_total:p.total,p_levels:Math.min(30,p.levels)})});
-   if(r.ok){pl.sent=p.total;pl.sentNick=pl.nick;keepPl()}}catch(e){}sending=false}
+ async function sync(){if(!online||!pl.nick||sending)return;const p=points();if(p.total===pl.sent&&p.levels===pl.sentLv&&pl.nick===pl.sentNick)return;sending=true;
+  try{const r=await fetch(SB+'rpc/submit_score',{method:'POST',headers:{apikey:SBK,'Content-Type':'application/json'},body:JSON.stringify({p_id:pl.id,p_nick:pl.nick,p_total:p.total,p_levels:Math.min(150,p.levels)})});
+   if(r.ok){pl.sent=p.total;pl.sentLv=p.levels;pl.sentNick=pl.nick;keepPl()}}catch(e){}sending=false}
  let syncT=0;window.ottoSync=()=>{clearTimeout(syncT);syncT=setTimeout(sync,1500)};
  addEventListener('online',()=>window.ottoSync());
  // the end of a level is also counted as an event, to see which levels are played
