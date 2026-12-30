@@ -1050,7 +1050,7 @@ function buildLevel(n){
   const m=new THREE.Mesh(g,bm);m.castShadow=true;m.receiveShadow=true;world.add(m);
   boulder={mesh:m,z:15,y:0,wait:3.2,speed:0};m.position.set(0,BR,boulder.z);
  }
- if(['candy','pirate','dino','sky','clock'].includes(theme.deco)){if(inst.dec)flushI(inst.dec,dSph,dMat,true);if(inst.glo)flushI(inst.glo,dSph,dGlo,false)}
+ if(theme.deco){if(inst.dec)flushI(inst.dec,dSph,dMat,true);if(inst.glo)flushI(inst.glo,dSph,dGlo,false)}
  flushI(inst.trunk,trunkGeo,decoMats.trunk,true);
  flushI(inst.leaf,leafGeo,decoMats.leaf,false);
  flushI(inst.rock,rockGeo,decoMats.rock,true);
